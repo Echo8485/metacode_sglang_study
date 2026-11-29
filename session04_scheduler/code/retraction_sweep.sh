@@ -10,12 +10,22 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 source common/env.sh
 POOL="${1:-30000}"
+SERVER_ACTIVE=0
+
+cleanup() {
+  if [ "$SERVER_ACTIVE" -eq 1 ]; then
+    bash common/stop.sh > /dev/null || true
+  fi
+}
+trap cleanup EXIT
 
 run() {
   local TAG="$1" MODE="$2"; shift 2
   bash common/launch.sh "rt_${TAG}" --max-total-tokens "${POOL}" "$@"
+  SERVER_ACTIVE=1
   python3 session04_scheduler/code/retraction_demo.py --mode "$MODE" --tag "$TAG" --out "${RESULT_DIR}/s04_retract.csv"
   bash common/stop.sh > /dev/null
+  SERVER_ACTIVE=0
   echo "--- ${TAG} 로그 요약 ---"
   python3 common/logparse.py "${LOG_DIR}/server_rt_${TAG}.log" \
     | grep -E "retract_events|retracted_reqs|new_seq_mean|running_req_max|queue_req_max|token_usage_max|sum_new_token"

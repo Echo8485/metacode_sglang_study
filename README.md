@@ -6,8 +6,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 대상 | SGLang을 처음 써보는 부트캠프 수강생 (Python, Linux 기초, Transformer 큰 그림 정도) |
-| 형식 | 6회 × 2시간 (지난 과제 발표 → 이론 → 실습 → 과제 안내) |
+| 대상 | SGLang을 처음 써보는 부트캠프 수강생 (Python 기초, Transformer 큰 그림 정도. Windows 사용 가능) |
+| 형식 | 8주 과정. 1–6주차는 이론·실습·과제, 5–8주차는 최종 프로젝트 병행. 7주차에 완성하고 8주차에 발표 |
 | 기준 버전 | **SGLang v0.5.23** (2026-10-28 릴리스) — 모든 코드 리딩 경로와 플래그가 이 버전 기준 |
 | 표준 모델 | `Qwen/Qwen3-1.7B` (BF16, GQA 16:8) — 필요 시 `Qwen/Qwen3-0.6B` |
 | 표준 GPU | RunPod **RTX 4090 24GB** (Community Cloud), CUDA 13 필터 필수 |
@@ -80,6 +80,12 @@ sessionNN_xxx/
 
 ---
 
+## 최종 프로젝트 (5–8주차)
+
+공유 prefix, 채팅·문서 간섭, 배치 생성 중 **무작위로 배정된 workload 하나**를 각자 분석하고 SGLang 설정을 개선합니다. 제공 설정은 출발점이며, 본인 후보를 만들고 기준선·실패한 시도·stress 결과까지 평가합니다. 7주차에 후보·재현 명령·분석·보고서를 완성하고, 8주차에 workload 분석과 시도·결과·근거를 발표합니다. [프로젝트 과제](session06_benchmark_production/final_project.md) · [실행 코드와 예시](final_projects/README.md)
+
+---
+
 ## 매 회차 진행 방식 (120분)
 
 | 시간 | 순서 | 내용 |
@@ -96,6 +102,8 @@ sessionNN_xxx/
 ---
 
 ## 빠른 시작 (수강생)
+
+**Windows 사용자는 먼저 [Windows 학생 설치·실습 가이드](docs/windows_student_guide.md)를 순서대로 따라 하세요.** Git for Windows 설치, Git Bash, Python, fork/clone, RunPod 배포, 회차별 실습·과제, 결과 다운로드와 PR 제출을 한 번에 안내합니다. 아래 명령은 Git Bash 기준입니다.
 
 ```bash
 # 0) 로컬(노트북)에 실습 자료 받기
@@ -137,10 +145,11 @@ bash common/stop.sh
 
 ## 문서
 
+- **[docs/windows_student_guide.md](docs/windows_student_guide.md) — Windows 학생의 첫 설치부터 여섯 회차 실습·과제 제출까지 따라 하는 단계별 가이드**
 - [docs/runpod_guide.md](docs/runpod_guide.md) — GPU 선택, CUDA 13 필터, 템플릿, Stop vs Terminate, **$20 예산 배분**
 - [docs/code_map.md](docs/code_map.md) — SGLang v0.5.23 코드 리딩 지도 (회차별로 어떤 파일을 읽는지)
 - [docs/glossary.md](docs/glossary.md) — 용어집
-- [실습과 과제 예시 결과](docs/worked-results/README.md) — 어떤 지표·로그·trace로 결론을 냈는지 보여 주는 H100 리허설
+- [실습과 과제 Best Practices](docs/worked-results/README.md) — 예측·명령·원시 지표·로그·trace·해석을 연결한 H100 참고 답안
 - [docs/instructor_guide.md](docs/instructor_guide.md) — 강사용: 사전 리허설, 발표 운영, 채점, 자주 막히는 지점
 - [submissions/README.md](submissions/README.md) — 과제 제출 방법 (fork → PR)
 

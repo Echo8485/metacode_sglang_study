@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-29T05:06:32.774402+00:00",
+  "mode": "gpu",
+  "track": "prefix",
+  "profiles": [
+    "standard",
+    "stress"
+  ],
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "config_names": [
+    "baseline",
+    "lpm",
+    "lfu"
+  ],
+  "settings": {
+    "baseline": [
+      "--max-total-tokens",
+      "24576",
+      "--cuda-graph-max-bs-decode",
+      "32",
+      "--schedule-policy",
+      "fcfs",
+      "--radix-eviction-policy",
+      "lru"
+    ],
+    "lpm": [
+      "--max-total-tokens",
+      "24576",
+      "--cuda-graph-max-bs-decode",
+      "32",
+      "--schedule-policy",
+      "lpm",
+      "--radix-eviction-policy",
+      "lru"
+    ],
+    "lfu": [
+      "--max-total-tokens",
+      "24576",
+      "--cuda-graph-max-bs-decode",
+      "32",
+      "--schedule-policy",
+      "fcfs",
+      "--radix-eviction-policy",
+      "lfu"
+    ]
+  },
+  "order": "grouped",
+  "python": "3.12.16",
+  "command": [
+    "run.py",
+    "prefix",
+    "--configs",
+    "baseline,lpm,lfu",
+    "--profiles",
+    "standard,stress",
+    "--seeds",
+    "11,22,33",
+    "--out",
+    "results/final-matrix/prefix"
+  ],
+  "gpu": [
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16"
+  ],
+  "model": "/group-volume/Qwen3-1.7B",
+  "model_revision": null,
+  "cuda_visible_devices": "0",
+  "sglang": "0.5.23",
+  "torch": "2.14.1+cu130"
+}

@@ -9,6 +9,7 @@
         --concurrency 1,4,16 --tag baseline --out results/s02_sweep.csv
 
     # 모든 요청이 앞 2048 token을 공유 (system prompt 시나리오)
+    # 요약의 sharing_ratio = 2048 / (2048 + 64). 실제 cache_hit_rate와는 다른 설정값이다.
     python common/loadgen.py --num 32 --shared-prefix-len 2048 --input-len 64 \
         --output-len 32 --concurrency 8 --tag prefix2k --out results/s03.csv
 
@@ -150,9 +151,11 @@ def main() -> None:
             args.shared_prefix_len, args.num_prefix_groups, seed=args.seed * 1000 + c,
         )
         results, wall = run_requests(reqs, c, args.request_rate, args.url, args.seed)
+        total_input_len = args.shared_prefix_len + args.input_len
         row = {
             "tag": args.tag, "concurrency": c, "request_rate": args.request_rate or "inf",
             "input_len": args.input_len, "shared_prefix_len": args.shared_prefix_len,
+            "sharing_ratio": args.shared_prefix_len / total_input_len if total_input_len else 0.0,
             "output_len": args.output_len,
         }
         row.update(summarize(results, wall))

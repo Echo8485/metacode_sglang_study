@@ -17,8 +17,12 @@
 |---|---|---|
 | 0:00–0:15 | **Session 4 과제 발표** (2명) — 추천 설정이 다른 사람 | |
 | 0:15–0:55 | **이론** — 강의 노트 상단의 40분 진행안. GPU는 실습 준비에 필요한 시점에만 시작 | [lecture.md](lecture.md) |
-| 0:55–1:50 | **실습** — 실습 1·2·6 · 3–5는 선택/과제 | [lab.md](lab.md) |
+| 0:55–1:50 | **실습** — 필수 1·2·4·5·6, 3은 선택. 사전 준비를 마친 뒤 50분 경로 | [lab.md](lab.md) |
 | 1:50–2:00 | **과제 안내** | [assignment.md](assignment.md) |
+
+## 최종 프로젝트 5주차 필수 pilot milestone
+
+이번 주에 본인 트랙의 **로컬 mock pilot과 RTX 4090 baseline pilot을 둘 다 실행**합니다. `milestones.md`에 두 결과 경로, manifest·runs CSV·raw 요청, 요청 수와 exact `text`·`output_sha256` 보존 확인, 설치나 실행 실패와 해결을 기록합니다. pilot은 `smoke-only`이며 제공 후보를 고르는 단계가 아닙니다. quantization 등 출력이 달라지는 방법은 lossless capstone 후보가 될 수 없습니다. [pilot 명령](../final_projects/README.md#2-5주차-필수-pilot--gpu-없이-연결-확인) · [GPU baseline](../final_projects/README.md#3-rtx-4090-baseline-pilot과-자기-후보-추가)
 
 ## 강사 체크리스트
 

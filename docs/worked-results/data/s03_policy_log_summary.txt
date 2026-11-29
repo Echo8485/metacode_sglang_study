@@ -1,0 +1,19 @@
+lpm
+prefill_batches                     29
+sum_new_token                   109395
+sum_cached_token                480921
+cache_hit_rate                   0.815
+queue_req_max                      84
+running_req_max                    52
+token_usage_max                  1.000
+retract_events                       0
+
+fcfs
+prefill_batches                     64
+sum_new_token                   321682
+sum_cached_token                268634
+cache_hit_rate                   0.455
+queue_req_max                      85
+running_req_max                    17
+token_usage_max                  0.990
+retract_events                       0

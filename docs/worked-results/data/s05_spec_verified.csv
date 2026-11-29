@@ -1,0 +1,9 @@
+tag,workload,concurrency,output_mismatch_count,output_comparisons,output_match_percent,per_req_decode_tok_per_s,itl_ms_p50,ttft_ms_p50,completion_len_mean,first_chunk_tokens_median
+off,repetitive,1,0,0,,443.2813,2.2589,9.5697,400,1.0
+off,repetitive,8,0,0,,394.7233,2.5148,26.8435,400,1.0
+off,creative,1,0,0,,448.7725,2.234,9.2261,400,1.0
+off,creative,8,0,0,,416.3621,2.3785,20.7587,400,1.0
+ngram,repetitive,1,0,4,100.0,3587.7266,0.2582,10.0997,400,1.0
+ngram,repetitive,8,0,16,100.0,2639.5511,0.3453,27.7392,400,1.0
+ngram,creative,1,4,4,0.0,423.0632,2.0645,10.4838,400,1.0
+ngram,creative,8,16,16,0.0,437.8721,1.3954,19.7951,400,1.0

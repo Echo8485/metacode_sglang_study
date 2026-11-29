@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-29T05:09:09.178669+00:00",
+  "mode": "gpu",
+  "track": "mixed",
+  "profiles": [
+    "standard",
+    "stress"
+  ],
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "config_names": [
+    "baseline",
+    "mixed_chunk",
+    "decode_interval"
+  ],
+  "settings": {
+    "baseline": [
+      "--cuda-graph-max-bs-decode",
+      "32",
+      "--chunked-prefill-size",
+      "1024"
+    ],
+    "mixed_chunk": [
+      "--cuda-graph-max-bs-decode",
+      "32",
+      "--chunked-prefill-size",
+      "1024",
+      "--enable-mixed-chunk"
+    ],
+    "decode_interval": [
+      "--cuda-graph-max-bs-decode",
+      "32",
+      "--chunked-prefill-size",
+      "1024",
+      "--prefill-decode-interval",
+      "1"
+    ]
+  },
+  "order": "grouped",
+  "python": "3.12.16",
+  "command": [
+    "run.py",
+    "mixed",
+    "--configs",
+    "baseline,mixed_chunk,decode_interval",
+    "--profiles",
+    "standard,stress",
+    "--seeds",
+    "11,22,33",
+    "--out",
+    "results/final-matrix/mixed"
+  ],
+  "gpu": [
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16"
+  ],
+  "model": "/group-volume/Qwen3-1.7B",
+  "model_revision": null,
+  "cuda_visible_devices": "0",
+  "sglang": "0.5.23",
+  "torch": "2.14.1+cu130"
+}

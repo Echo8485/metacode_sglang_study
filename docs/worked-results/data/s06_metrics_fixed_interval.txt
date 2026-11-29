@@ -1,0 +1,12 @@
+05:03:24
+부하 구간 (post-pre; gauge는 post 시점)
+  num_running_reqs           0.000
+  num_queue_reqs             0.000
+  token_usage                0.000
+  num_used_tokens            0.000
+  gen_throughput             0.000
+  cache_hit_rate             0.999
+  prompt_tokens_total        98,304
+  generation_tokens_total    24,576
+  time_to_first_token_seconds p50≈50.0 ms  p99≈99.0 ms  (n=96)
+  inter_token_latency_seconds p50≈3.3 ms  p99≈6.0 ms  (n=24480)

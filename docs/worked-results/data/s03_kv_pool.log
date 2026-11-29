@@ -1,0 +1,4 @@
+[2026-11-29 03:04:53] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 579196, K size: 30.93 GB, V size: 30.93 GB
+[2026-11-29 03:05:01] max_total_num_tokens=579196, chunked_prefill_size=8192, max_prefill_tokens=16384, max_running_requests=4096, context_len=40960, available_gpu_mem=11.57 GB
+[2026-11-29 03:01:29] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 336445, K size: 17.97 GB, V size: 17.97 GB
+[2026-11-29 03:01:37] max_total_num_tokens=336445, chunked_prefill_size=8192, max_prefill_tokens=16384, max_running_requests=4096, context_len=40960, available_gpu_mem=37.50 GB

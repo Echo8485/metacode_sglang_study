@@ -19,7 +19,11 @@ OUT_DIR=$(mktemp -d "${PROFILE_ROOT}/run.XXXXXX")
 SGLANG_PROFILE_BY_STAGE_DECODE_MIN_BS="$CONC" bash common/launch.sh "prof_${TAG}" "$@"
 trap 'bash common/stop.sh > /dev/null' EXIT
 
-# 부하를 보내기 전에 단계를 지정한다. capture는 decode batch 크기가 CONC에 닿은 뒤 시작한다.
+# 같은 batch·shape를 먼저 끝까지 실행해 JIT/capture와 첫 요청 비용을 trace 밖으로 보낸다.
+python3 common/loadgen.py --num "$CONC" --concurrency "$CONC" --input-len 256 --output-len 128 \
+  --warmup 0 --tag "prof_warm_${TAG}" --out "${RESULT_DIR}/s06_profile_warm.csv"
+
+# warm load가 끝난 뒤 단계를 지정한다. capture는 decode batch 크기가 CONC에 닿은 뒤 시작한다.
 curl -fsS --max-time 30 -X POST "${SGLANG_URL}/start_profile" -H "Content-Type: application/json" \
   -d "{\"output_dir\": \"${OUT_DIR}\", \"num_steps\": 10, \"activities\": [\"CPU\", \"GPU\"], \"profile_by_stage\": true}"
 python3 common/loadgen.py --num "$CONC" --concurrency "$CONC" --input-len 256 --output-len 128 \

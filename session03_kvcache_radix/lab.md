@@ -96,6 +96,8 @@ grep "Prefill batch" logs/server_baseline.log | tail -6
 python3 session03_kvcache_radix/code/prefix_sweep.py --out results/s03_prefix_sweep.csv
 ```
 
+cache flush가 실패하면 cold/warm을 구분할 수 없으므로 스크립트가 CSV를 쓰기 전에 중단합니다. 이전 실행의 CSV나 중단 직전 출력을 이번 cold 측정으로 재사용하지 마세요.
+
 | prefix_len | cold TTFT p50 (ms) | warm TTFT p50 (ms) | warm cached_mean | 절약 비율 |
 |---:|---:|---:|---:|---:|
 | 0 | | | | |

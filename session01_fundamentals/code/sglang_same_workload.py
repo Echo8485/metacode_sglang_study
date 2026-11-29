@@ -7,7 +7,7 @@ HF에서 "batch = B"는 B개 요청이 동시에 같은 길이로 들어온 상�
     bash common/launch.sh baseline
     python session01_fundamentals/code/sglang_same_workload.py --out results/s01_sglang.csv
     # (로컬) python common/plot.py results/s01_hf.csv results/s01_sglang.csv \
-    #          --x batch --y output_tok_per_s,e2e_s --group engine --logx --out figures/s01_hf_vs_sglang.png
+    #          --x batch --y output_tok_per_s,batch_makespan_s --group engine --logx --out figures/s01_hf_vs_sglang.png
 """
 
 from __future__ import annotations
@@ -53,7 +53,8 @@ def main() -> None:
             "batch": b,
             "in_len": args.in_len,
             "out_len": args.out_len,
-            "e2e_s": round(wall, 3),
+            # 클라이언트 제출부터 마지막 HTTP 응답 완료까지. 개별 요청 E2E의 최댓값이 아니라 batch makespan.
+            "batch_makespan_s": round(wall, 3),
             "output_tok_per_s": round(b * args.out_len / wall, 1),
             "peak_mem_gib": "",  # 서버는 KV pool을 미리 잡아 두므로 요청별 peak 개념이 없다 (Session 3)
             "ttft_ms_p50": round(statistics.median(ttfts) * 1000, 2),

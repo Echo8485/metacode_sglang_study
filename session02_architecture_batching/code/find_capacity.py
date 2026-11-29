@@ -1,9 +1,10 @@
-"""측정한 지점에서 SLO를 만족하는 최대 부하와 최대 처리량을 찾는다.
+"""측정한 grid에서 SLO를 만족하는 최고 부하와 최대 처리량을 찾는다.
 
     python session02_architecture_batching/code/find_capacity.py results/s02_base.csv \
         --x max_concurrency --slo p95_ttft_ms=500 --slo p95_itl_ms=50
 
-출력: 각 행의 SLO 만족 여부와 두 지점. 최대 부하와 최대 처리량은 서로 다를 수 있다.
+출력: 각 행의 SLO 만족 여부와 두 지점. 최고 측정점도 통과하면 더 높은 실패점을
+측정하기 전에는 closed-loop capacity로 부를 수 없다는 경고를 출력한다.
 """
 
 from __future__ import annotations
@@ -47,8 +48,10 @@ def main() -> None:
     if passing:
         capacity = passing[-1]
         best = max(passing, key=lambda r: num(r[args.throughput]))
-        print(f"SLO 만족 최대 측정 부하: {args.x}={capacity[args.x]} → {num(capacity[args.throughput]):.1f} {args.throughput}")
+        print(f"SLO 만족 최대 측정 부하: {args.x}={capacity[args.x]} (최고 측정 통과 grid point) → {num(capacity[args.throughput]):.1f} {args.throughput}")
         print(f"SLO 만족 최대 throughput: {args.x}={best[args.x]} → {num(best[args.throughput]):.1f} {args.throughput}")
+        if capacity is rows[-1]:
+            print("가장 높은 측정점도 통과했습니다. 더 높은 부하에서 실패점을 찾기 전에는 한계/용량으로 부를 수 없습니다.")
     else:
         print("SLO를 만족하는 지점이 없습니다. SLO를 완화하거나 더 낮은 부하를 측정하세요.")
 

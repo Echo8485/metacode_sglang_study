@@ -430,9 +430,13 @@ t0 요청 전송      t1 첫 token 도착   t2 둘째 token      ...     tₙ �
 
 입력이 긴 workload에서 total token throughput만 보고 "빠르다"고 하면 오해를 부릅니다. 무엇을 셌는지 항상 적으세요.
 
+Session 1의 batch 비교에서는 분모가 **batch makespan**입니다. 이는 동시에 보낸 B개 요청 중 마지막 요청이 끝날 때까지의 시간이며, 개별 요청 E2E나 그 평균이 아닙니다. 같은 길이 M개를 모두 완료했는지 확인한 뒤 `output token throughput = B × M / batch_makespan_s`로 계산합니다.
+
 ### 7.5 어디서 쟀는가
 
 - 우리 `common/client.py`는 **클라이언트에서** 스트림 청크 도착 시각으로 잽니다 → 네트워크·HTTP·detokenize 포함.
+- HF `generate()` 기준선은 모델 로딩과 입력 ID 생성이 끝난 뒤 `generate()` 직전부터 GPU에서 batch가 끝날 때까지 잽니다. HTTP가 없으므로 SGLang과 경계가 완전히 같지는 않습니다.
+- 수동 HF의 `decode_tok_per_s`는 prefill과 첫 출력을 뺀 후속 decode forward만 잽니다. SGLang 요청 전체 처리량과 나란히 놓고 엔진 속도를 주장하면 안 됩니다. 엔진 비교에는 HF `generate()`와 SGLang의 같은 batch·입출력 길이·완료 token 수를 사용합니다.
 - 서버 로그와 `/metrics`(Session 6)는 **서버 내부 시각**입니다.
 - 두 값의 차이를 해석하기 전에 같은 요청들을 집계했는지, 시작과 끝을 어디서 찍었는지 확인합니다. 여러 token이 한 청크로 오면 클라이언트가 본 간격과 개별 token 생성 간격도 달라집니다.
 

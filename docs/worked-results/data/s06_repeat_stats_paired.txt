@@ -1,0 +1,7 @@
+group             n            output_tok_per_s                 ttft_ms_p95
+baseline          6        2910.8 ±  1030.4 (35.4%)         598.8 ±   243.1 (40.6%)
+lpm               6        3151.9 ±   802.7 (25.5%)         693.7 ±   325.7 (46.9%)
+
+paired lpm - baseline (pair-by=profile,seed)
+  output_tok_per_s           n=6  differences=+28.3,+73.9,+26.1,+429.9,+417.6,+470.8  mean=+241.12  95% CI=[+11.61, +470.62]
+  ttft_ms_p95                n=6  differences=+25.1,+19.2,+25.3,+171.8,+148.5,+179.6  mean=+94.90  95% CI=[+11.72, +178.07]

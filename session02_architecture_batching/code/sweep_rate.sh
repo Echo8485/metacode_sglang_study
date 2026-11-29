@@ -3,6 +3,7 @@
 #
 #   bash session02_architecture_batching/code/sweep_rate.sh <tag> [도착률 목록] [입력] [출력] [요청 수]
 #   예) bash session02_architecture_batching/code/sweep_rate.sh rate "2 4 8 16 24 32" 512 256 200
+# 측정 전용 서버 로그(logs/server_s02_<tag>.log)를 결과 JSONL과 함께 보관한다.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source common/env.sh

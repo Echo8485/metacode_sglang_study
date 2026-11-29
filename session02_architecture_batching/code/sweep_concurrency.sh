@@ -6,6 +6,8 @@
 #
 # 결과: results/s02_<tag>.jsonl (한 줄 = 한 동시성). CSV 변환:
 #   python session02_architecture_batching/code/bench_to_csv.py results/s02_<tag>.jsonl --tag <tag>
+# 측정 전용 서버를 bash common/launch.sh s02_<tag>로 시작해 logs/server_s02_<tag>.log도 함께 보관한다.
+# seed 7을 모든 동시성에 고정하고 매 점에서 cache를 비워 workload와 cache 조건을 맞춘다.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source common/env.sh
@@ -25,7 +27,7 @@ for C in $CONCS; do
     --dataset-name random-ids \
     --random-input-len "${IN}" --random-output-len "${OUT}" --random-range-ratio 1.0 \
     --num-prompts "${N}" --max-concurrency "${C}" \
-    --flush-cache --warmup-requests 2 --seed "${C}" \
+    --flush-cache --warmup-requests 2 --seed 7 \
     --output-file "${FILE}" > "${LOG_DIR}/bench_${TAG}_c${C}.log" 2>&1 || {
       tail -n 40 "${LOG_DIR}/bench_${TAG}_c${C}.log" >&2
       exit 1

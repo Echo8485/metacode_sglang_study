@@ -357,8 +357,8 @@ SGLang 기본값은 섞지 않고 iteration마다 prefill 또는 decode 중 하�
 
 `common/loadgen.py`에서 유한 도착률과 동시성 상한을 같이 주면 초과 요청은 클라이언트에서 기다립니다. 이 경우 HTTP TTFT에는 로컬 대기가 빠집니다. `--raw-dir`의 `t_start_rel - t_arrival_rel`로 그 대기를 확인하세요.
 
-closed-loop의 함정(📖): 서버가 잠깐 멈추면 클라이언트도 새 요청을 안 보내므로 "멈춘 동안 도착했어야 할 요청들"의 대기 시간이 측정에서 빠집니다.
-부하 테스트 분야에서 **coordinated omission**이라 부르는 현상입니다. 그래서 "용량(capacity)"은 open-loop로 확인합니다.
+closed-loop의 함정(📖): 서버가 잠깐 멈추면 클라이언트의 새 요청 도착도 함께 멈춥니다. 그래서 "멈춘 동안 도착했어야 할 요청들"의 대기 시간이 측정에서 빠집니다.
+부하 테스트 분야에서 **coordinated omission**이라 부르는 현상입니다. closed-loop에서는 **SLO를 만족한 최고 측정 grid point**만 보고하고, 그보다 높은 점이 실패할 때까지 grid를 늘리며 통과·실패 경계를 반복합니다. 도착률 기반 용량은 별도의 open-loop 실행으로 확인하되, 짧은 두 점을 최대 capacity로 단정하지 않습니다.
 
 ### 5.2 Little's law
 
@@ -416,10 +416,12 @@ latency
 
 ```text
 SLO 예시:  p95 TTFT ≤ 500 ms  그리고  p95 ITL ≤ 50 ms
-closed-loop 한계 : 이 sweep에서 SLO를 만족한 최대 동시성
-open-loop 용량   : 큐가 계속 늘지 않으면서 SLO를 만족하는 최대 도착률
+closed-loop 결과 : SLO를 만족한 최고 측정 동시성 grid point와 그보다 높은 첫 실패점
+open-loop 용량   : 충분히 긴 관측에서 큐가 계속 늘지 않고 SLO를 만족하는 최대 도착률
 request goodput : 개별 지연 기준을 모두 만족한 성공 요청 수 ÷ 측정 시간
 ```
+
+최고 측정점도 통과했다면 아직 한계를 찾지 못한 것입니다. 더 높은 점을 재고, 통과·실패 경계를 반복해 안정성을 확인합니다. 짧은 open-loop 두 점은 closed-loop 결과의 교차 확인일 뿐 최대 도착률의 증거가 아닙니다.
 
 DistServe(OSDI '24) 같은 연구는 "throughput 대신 goodput을 최대화하자"는 관점으로 prefill/decode 분리 설계를 정당화했습니다 (Session 6 §5).
 `--goodput`은 개별 요청의 TTFT, TPOT, E2E를 검사합니다. 위의 p95 ITL처럼 여러 요청의 token 간격을 합쳐 계산한 조건은 따로 평가합니다.
@@ -442,16 +444,17 @@ Decode batch, #running-req: 16, #token: 9216, token usage: 0.07, cuda graph: Tru
 | `#new-seq` | 이번 prefill에 새로 들어온 요청 수 |
 | `#new-token` | 이번 prefill에서 실제로 계산한 token 수 |
 | `#cached-token` | prefix cache에서 재사용해 계산을 건너뛴 token 수 (Session 3) |
-| `token usage` | KV pool 점유율 (0–1) |
+| `token usage` | **non-evictable/live KV token 비율** (0–1). available + evictable token은 제외 |
 | `#running-req` | decode 중인 요청 수 = 현재 batch 크기 |
 | `#queue-req` | 아직 prefill을 못 받고 기다리는 요청 수 |
 | `#token` (Decode) | running 요청들이 지금 점유한 KV token 수 |
 | `cuda graph` | 이 step이 CUDA graph로 실행됐는가 (Session 5) |
 | `gen throughput` | 최근 구간의 decode token/s |
 
+- v0.5.23의 usage 계산은 `(capacity − available − evictable) / capacity`입니다. 실행 중이거나 보호되어 바로 evict할 수 없는 token을 보는 값이지, 종료 요청이 남긴 radix cache까지 합친 전체 tree 점유율이 아닙니다. 따라서 usage가 낮은데 `#queue-req`가 커지면 KV 고갈 외에 긴 prefill, admission 조건, `max_running_requests`도 조사합니다.
 - Decode 로그는 **40 step마다 한 번** 찍힙니다 (`--decode-log-interval`, 기본 40).
-- 해석 습관: `#queue-req`가 0보다 크면 "누군가 기다리고 있다". 그 이유가 메모리(`token usage` 높음)인지, 설정(`max_running_requests`)인지 구분합니다 (Session 4).
-- `common/logparse.py`가 이 로그를 표로 바꿔 줍니다.
+- `#queue-req`가 0보다 크면 누군가 기다리는 것입니다. 전용 실험 로그에서 usage, `#new-token`, `#running-req`를 시간 순으로 함께 읽어 원인을 좁힙니다 (Session 4).
+- `common/logparse.py`가 이 로그를 표로 바꿔 줍니다. 파일 전체를 집계하므로 앞선 활동과 섞인 로그를 두 실험의 대조 근거로 쓰면 안 됩니다.
 
 ### 6.2 공식 벤치마크 도구
 
@@ -517,7 +520,7 @@ python3 -m sglang.benchmark.serving --backend sglang --port 30000 --model Qwen/Q
 2. 요청은 waiting_queue → (prefill) → running_batch → (decode 반복) → 종료.
 3. 스케줄러 루프 한 바퀴 = iteration = forward 한 번. 규칙은 "prefill 우선, 없으면 decode".
 4. Continuous batching = iteration 단위로 batch를 재구성. ragged batch와 token 단위 KV 할당이 전제.
-5. 부하는 closed-loop(동시성)와 open-loop(도착률) 두 가지. capacity는 open-loop로, 리포트에 방식 명시.
+5. closed-loop에서는 SLO를 만족한 최고 측정 grid point와 더 높은 첫 실패점을 반복해 보고한다. open-loop 도착률 확인과 구분한다.
 6. Little's law L = λW. 용량 근처에서 latency는 비선형으로 폭발.
 7. 서비스 기준은 SLO를 지키는 throughput(goodput).
 

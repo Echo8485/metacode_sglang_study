@@ -1,0 +1,5 @@
+profile,config,baseline,objective,objective_mean,delta_mean,ci95_low,ci95_high,seed_deltas,status,violations
+standard,baseline,baseline,ttft_ms_p95,387.37311811807257,0.0,0.0,0.0,22:0;33:0;44:0,pass,
+standard,lpm,baseline,ttft_ms_p95,410.5627502625187,23.189632144446175,14.68106203169589,31.698202257196463,22:25.08;33:19.2362;44:25.2528,pass,
+stress,baseline,baseline,ttft_ms_p95,810.1527238031849,0.0,0.0,0.0,22:0;33:0;44:0,pass,
+stress,lpm,baseline,ttft_ms_p95,976.7582444474101,166.60552064422518,126.43200392817639,206.77903736027397,22:171.779;33:148.481;44:179.556,pass,

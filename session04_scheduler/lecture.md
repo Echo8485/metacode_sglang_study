@@ -353,7 +353,8 @@ sorted_indices.sort(key=lambda i: length_key(reqs[i]), reverse=True)   # 남길 
                                        ↑ 가해자의 prefill
 ```
 
-평균 TPOT는 거의 안 변하지만 **ITL p99와 max가 폭발**합니다 (Session 1 §7.2).
+평균 TPOT보다는 **요청별 최악 간격과 max**가 이 문제를 잘 드러냅니다. pooled p99는 모든 피해자의 모든 간격을 한 분포로 합치므로, 피해자마다 한 번씩 생긴 긴 공백도 전체에서 1% 미만이면 놓칠 수 있습니다.
+실제 H100 16K 실험에서는 mixed 전후 pooled p99가 4.123→9.737 ms로 나빠졌지만 최대 간격은 148.917→13.948 ms, 피해자별 최악 간격의 평균은 148.785→13.664 ms로 줄었습니다. 이 숫자는 H100 관찰값이며 학생 RTX 4090의 예상 성능이 아닙니다.
 게다가 그 iteration에서는 뒤에 도착한 **짧은 새 요청들도** prefill 예산을 못 받아 기다립니다 (TTFT 증가).
 
 ### 4.2 Chunked prefill: 잘라서 넣기
@@ -416,7 +417,7 @@ mixed 없음:  [P 1K][P 1K]…[P 1K][D×16][D×16]   피해자: 긴 멈춤 → �
 mixed 있음:  [P 1K + D×16][P 1K + D×16]…      피해자: 매 iteration 1 token씩 (조각 하나 시간만큼 느리게)
 ```
 
-- 피해자의 ITL ≈ **조각 하나의 prefill 시간**. 그래서 이제 chunk 크기가 피해자 ITL을 직접 결정합니다 (C↓ → ITL↓).
+- 메커니즘상 피해자의 최악 간격은 더 이상 전체 prefill이 아니라 **조각이 들어간 iteration의 길이**에 좌우됩니다. 따라서 C를 줄이면 최악 간격도 줄어들 것이라는 가설을 세울 수 있습니다. 다만 client의 SSE 간격이 곧 조각 하나의 GPU 시간이라는 뜻은 아닙니다.
 - 대가: decode step 하나가 prefill 조각만큼 길어지므로 **ITL 평균(p50)은 나빠질 수 있습니다.** mixed batch 안의 decode token만큼 prefill 예산이 줄어듭니다 (`num_mixed_decode_tokens`).
 - logprob를 요청한 batch 등 일부 경우엔 섞지 않습니다.
 - 이것이 Sarathi-Serve 논문이 말하는 **stall-free scheduling**에 해당합니다 (vLLM은 chunked prefill을 켜면 기본적으로 이렇게 섞습니다).
@@ -450,6 +451,8 @@ interval 1 + chunk 4K:  [P 4K][D][P 4K][D][P 4K][D][P 4K][D] …     ← "기대
 2. 청크가 작아지면 forward 호출이 늘고 커널의 효율이 달라집니다. 뒤쪽 조각에서는 새 query가 앞 조각의 KV를 봅니다. 청크 없이 실행해도 같은 causal attention 관계는 계산합니다.
 
 이 trade-off는 근본적으로 **TTFT(가해자) vs ITL(피해자)** 의 교환입니다. 실습 2에서는 chunk 크기를 고정한 두 설정을 비교합니다. 그래프에서 두 종류의 요청이 실제로 겹친 구간을 먼저 찾고, 그 구간의 멈춤과 TTFT를 비교하세요.
+
+**측정 해석의 경계.** `interference.py`의 `token_times` 이름과 달리 실제 기록은 SSE chunk가 client에 도착한 시각입니다. 가해자 `arrive_s`도 client가 요청을 시작한 시각이지 서버가 승인한 시각이 아닙니다. pooled `itls`는 여러 token이 한 chunk에 오면 간격을 token 수로 나눈 추정치이고, `worst_gap`은 연속 `token_times`의 chunk 시각 차이를 **나누지 않고** 사용합니다. 둘 다 개별 engine token 시간은 아닙니다. 따라서 client 그래프로는 "긴 요청 도착 전후에 긴 공백이 관찰됐다"까지 말하고, "이 공백이 한 prefill chunk의 시간이다"라는 주장은 같은 run의 서버 로그와 request ID가 있는 extend/forward trace로 별도 입증하세요.
 
 ### 4.7 기본값은 어떻게 정해지나 (📖)
 
@@ -535,7 +538,7 @@ batch N+1의 입력은 batch N이 만든 token입니다. 그런데 batch N+1을 
 #queue-req가 큼 ─┬─ token usage 높음  → 메모리 부족: pool↑ / 동시성↓ / KV 양자화(Session 5) / max_new_tokens 현실화
                  └─ token usage 낮음  → 설정 상한: max-running-requests, max-prefill-tokens 확인
 Retract가 자주 찍힘 → schedule-conservativeness↑ 또는 max_new_tokens를 현실적으로
-ITL p99만 나쁨      → 긴 prefill이 끼어드는 중: mixed-chunk 또는 prefill-decode-interval + 작은 chunk
+요청별 최악 간격/p99 나쁨 → 긴 prefill이 끼어드는 중: mixed-chunk 또는 prefill-decode-interval + 작은 chunk
 TTFT만 나쁨         → 대기열(#queue-req) 또는 긴 입력. prefix cache hit 확인 (Session 3)
 작은 batch에서 ITL이 이론보다 훨씬 김 → CPU overhead: CUDA graph(Session 5), overlap
 ```
@@ -563,7 +566,7 @@ TTFT만 나쁨         → 대기열(#queue-req) 또는 긴 입력. prefix cache
 3. 실행 중 요청의 미래 생성분은 `max_new × new_token_ratio`로 예약. ratio는 0.7에서 시작해 0.098까지 줄고 retraction 때 다시 올라감.
 4. `ignore_eos=True`면 ratio = 1.0 — 벤치마크 설정이 스케줄러 동작을 바꾼다.
 5. decode에 1칸이 모자라면 retraction: 생성 적게 한 요청, 입력 긴 요청부터. 비용은 재-prefill과 사용자 쪽 멈춤.
-6. 긴 prefill은 다른 요청의 ITL을 멈춘다. chunked prefill은 조각을 나누지만 기본 설정에선 조각이 연달아 돌아 멈춤이 그대로다. mixed chunk(조각+decode 섞기)나 prefill-decode interval(조각 사이 decode 보장)이 있어야 멈춤이 조각 하나 크기로 줄어든다. 대가는 가해자 TTFT.
+6. 긴 prefill은 다른 요청의 ITL을 멈춘다. chunked prefill은 조각을 나누지만 기본 설정에선 조각이 연달아 돌아 멈춤이 그대로다. mixed chunk(조각+decode 섞기)나 prefill-decode interval(조각 사이 decode 보장)이 있어야 최악 멈춤이 줄어든다. 대가는 가해자 TTFT. pooled p99가 아니라 피해자별 최악 간격으로 판정하고, SSE 관찰과 서버 측 시간 근거를 구분한다.
 7. overlap scheduling은 batch N 실행 중 N+1을 준비해 CPU 시간을 숨긴다. 대가는 한 step 늦은 결과 처리.
 
 ### 자기 점검 문제

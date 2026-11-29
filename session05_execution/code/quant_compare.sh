@@ -23,7 +23,7 @@ SUMMARY="${RESULT_DIR}/s05_quant_memory.txt"
 for TAG in bf16 fp8w fp8kv; do
   # shellcheck disable=SC2086
   if ! bash common/launch.sh "q_${TAG}" ${CONF[$TAG]}; then
-    echo "[${TAG}] 서버 시작 실패 — 이 GPU/backend 조합이 지원되지 않을 수 있습니다. 로그: logs/server_q_${TAG}.log" | tee -a "$SUMMARY"
+    echo "[${TAG}] 서버 시작 실패 — 이 GPU/backend/SGLang 조합에서 시작할 수 없습니다. native FP8 가속 유무와 별개로 로그의 실제 오류를 기록하세요: logs/server_q_${TAG}.log" | tee -a "$SUMMARY"
     bash common/stop.sh > /dev/null || true
     continue
   fi
