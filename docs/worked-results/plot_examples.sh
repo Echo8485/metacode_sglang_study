@@ -22,3 +22,4 @@ python3 common/plot.py "$DATA/s05_onebatch.csv" --x batch_size --y median_decode
   --group run_name --logx --out "$OUT/s05_graph.png"
 python3 common/plot.py "$DATA/s05_graph_effect.csv" --x batch_size --y effect_off_over_on \
   --group input_len --logx --out "$OUT/s05_graph_effect.png"
+python3 docs/worked-results/project/analyze.py "$DATA/s06_project.csv" --figures "$OUT"

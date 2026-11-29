@@ -86,6 +86,8 @@ done
 3. attention 합산 비중은 batch 1의 12.8%에서 batch 32의 24.2%로 늘었습니다. 분류는 커널 이름 기반 추정입니다. 카테고리 비중은 겹친 이벤트도 각각 더하지만 GPU busy는 겹침을 한 번만 셉니다.
 4. 세 trace 모두 profiler 전 warm load를 마쳤으므로 첫 요청/JIT를 이 비교의 원인으로 돌리지 않습니다. 다만 10 step의 짧은 구간이며 4090에서 같은 비율이 나온다고 기대하지 않습니다.
 
+표는 전체 10-step 캡처의 요약입니다. Perfetto 파일은 실제 다섯 번째 decode step 한 개를 읽기 쉽게 발췌했습니다. GPU 이벤트·CUDA 호출·step 표시가 남아 있어 CPU–GPU 시간축을 비교할 수 있습니다. Graph ON 파일을 열면 겹친 이벤트가 별도 줄에 표시될 수 있습니다. 줄의 위치보다 이벤트의 시작과 종료 시각을 비교하세요. Python 호출 스택까지 보고 싶다면 [실습 2](../../session06_benchmark_production/lab.md)를 실행해 전체 trace를 사용합니다.
+
 ## 3. Prometheus: 누적 값이 아니라 부하 구간
 
 현재 워크플로는 부하 전후 snapshot을 저장하고 bucket/counter를 뺍니다.
@@ -145,12 +147,16 @@ python3 session06_benchmark_production/code/cost_calc.py docs/worked-results/dat
 
 **workload.** Qwen3-1.7B BF16, 출력 256, 동시성 8, 요청 32개(`N=4C`)를 고정했습니다. seed 1·2·3마다 짧은 입력과 긴 입력을 짝지어 실행하고 모두 완료했습니다. 이 실험은 workload 자체를 바꾸는 비교이므로 두 입력의 text가 같다고 요구하지 않습니다. lossless 최적화 후보는 허용 flag 검사·raw text/hash 무결성·입력 짝 검증과 함께 numerical-divergence 수치를 별도로 보고해야 합니다.
 
+작은 리허설에서는 요청 16개로 바꿔 두 설정의 파일이 만들어지는지부터 확인했습니다. [리허설 CSV](data/s06_project_pilot.csv)
+
 | 지표 | 입력 512 평균 | 입력 2,048 평균 | 짝별 차이 평균 (긴−짧은) | 차이의 95% CI |
 |---|---:|---:|---:|---:|
 | p95 TTFT (ms) | 31.49 | 95.56 | +64.07 | [+61.17, +66.98] |
 | output tok/s | 2,975.37 | 2,338.48 | −636.89 | [−645.15, −628.63] |
 
-seed별 p95 TTFT 차이는 +62.91, +64.06, +65.25 ms였습니다. 지연은 약 3배, 처리량은 약 21% 감소해 가설과 같은 방향이었습니다. Session 2의 `#new-token`·큐 집계는 prefill 부하 설명과 맞지만, 이 실험만으로 원인별 시간을 분해한 것은 아닙니다. 다음에는 실행 순서를 교대로 바꾸고 extend trace로 prefill을 직접 비교합니다.
+아래 명령으로 p95 TTFT와 출력 처리량 그래프를 각각 그립니다. 한 선이 같은 seed의 두 실행을 잇습니다. 표의 평균을 보기 전에 세 선이 같은 방향인지, 유난히 큰 차이가 한 seed에 몰렸는지 봅니다.
+
+**해석.** seed별 p95 TTFT 차이는 +62.91, +64.06, +65.25 ms였습니다. 지연은 약 3배, 처리량은 약 21% 감소해 가설과 같은 방향이었습니다. Session 2의 `#new-token`·큐 집계는 prefill 부하 설명과 맞지만, 이 실험만으로 원인별 시간을 분해한 것은 아닙니다. 다음에는 실행 순서를 교대로 바꾸고 extend trace로 prefill을 직접 비교합니다.
 
 [본 측정 CSV](data/s06_project.csv) · [실행 스크립트](project/run.sh) · [짝별 차이 계산](project/analyze.py)
 
