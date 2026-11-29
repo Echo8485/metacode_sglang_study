@@ -1,0 +1,13 @@
+{
+  "prefix": {
+    "common": ["--max-total-tokens", "24576", "--cuda-graph-max-bs-decode", "32"],
+    "configs": {
+      "baseline": ["--schedule-policy", "fcfs", "--radix-eviction-policy", "lru"],
+      "mine": [
+        "--schedule-policy", "lpm",
+        "--radix-eviction-policy", "lru",
+        "--cuda-graph-bs-decode", "1", "2", "4", "8", "16", "32"
+      ]
+    }
+  }
+}

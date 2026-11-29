@@ -1,0 +1,8 @@
+tag           max_concurrency     tok/s   $/1M tok  SLO
+base                     1       434     0.3776  통과
+base                     8      2915     0.0562  통과
+base                    32      8187     0.0200  통과
+base                    64     12200     0.0134  통과
+base                   128     16030     0.0102  통과
+
+SLO 만족 최저 비용: 0.0102 $/1M output tokens  (tag=base, max_concurrency=128)

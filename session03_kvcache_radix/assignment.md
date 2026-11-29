@@ -47,16 +47,22 @@ for SHARE in 0 1024 1536; do
 done
 bash common/stop.sh
 
-# 선택: radix cache를 끄고 같은 실험 (75%만)
+# 필수 그래프: loadgen이 저장한 sharing_ratio를 그대로 사용
+python3 common/plot.py results/s03_share.csv --x sharing_ratio \
+  --y output_tok_per_s,ttft_ms_p50 --out figures/s03_share.png
+
+# 선택: radix cache를 끄고 같은 실험 (75%만, 별도 CSV)
 bash common/launch.sh noradix --disable-radix-cache
 python3 common/loadgen.py --num 64 --concurrency 16 --shared-prefix-len 1536 --input-len 512 \
-  --output-len 128 --flush --tag noradix1536 --out results/s03_share.csv
+  --output-len 128 --flush --tag noradix1536 --out results/s03_noradix.csv
 bash common/stop.sh
 ```
 
+`sharing_ratio = shared_prefix_len / (shared_prefix_len + input_len)`이므로 세 행은 각각 0, 0.5, 0.75여야 합니다. 토큰 길이 두 열을 손으로 옮긴 별도 CSV를 만들지 말고, 원본 `results/s03_share.csv`와 위 명령으로 만든 그래프를 제출하세요. `--flush`가 실패하면 스크립트가 중단합니다. 실패한 실행의 부분 결과를 cold 측정으로 쓰지 마세요.
+
 제출:
 
-1. 그래프: 공유 비율 → output throughput, p50 TTFT (두 subplot)
+1. 그래프: `sharing_ratio` → `output_tok_per_s`, `ttft_ms_p50` (위 명령의 두 subplot)와 원본 CSV
 2. 각 조건의 `cache_hit_rate`를 비교하세요. 첫 요청 뒤에 나머지가 모두 hit한다고 가정한 상한은 공유 비율 × (요청 수 − 1) / 요청 수입니다. 동시에 들어온 첫 batch에서는 이보다 작을 수 있습니다.
 3. 해석: 공유 비율 75%일 때 throughput이 몇 배 늘었나요? **TTFT 개선 폭과 throughput 개선 폭이 다르다면** 왜일까요?
    (힌트: prefix hit가 아끼는 것은 주로 prefill입니다. 생성 중에는 KV를 계속 읽습니다. Session 1 §3, §5)

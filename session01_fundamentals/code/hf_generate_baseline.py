@@ -57,7 +57,8 @@ def main() -> None:
             "batch": b,
             "in_len": args.in_len,
             "out_len": args.out_len,
-            "e2e_s": round(lat, 3),                         # batch 전체가 끝나는 시간 = 각 요청의 E2E
+            # generate() 직전부터 마지막 요청 완료까지. 모델 로딩과 입력 ID 생성은 제외.
+            "batch_makespan_s": round(lat, 3),
             "output_tok_per_s": round(b * args.out_len / lat, 1),
             "peak_mem_gib": round(torch.cuda.max_memory_allocated() / 1024**3, 2),
         }

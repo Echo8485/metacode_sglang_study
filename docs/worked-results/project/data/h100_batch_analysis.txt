@@ -1,0 +1,6 @@
+standard  cap32           pass       output_tok_per_s=7943.488 Δ=+4994.708 95% CI [+4919.445, +5069.972] output_mismatch_count=82/288 output_match_percent=71.528
+standard  cap16           pass       output_tok_per_s=5150.378 Δ=+2201.599 95% CI [+2192.427, +2210.771] output_mismatch_count=79/288 output_match_percent=72.569
+standard  baseline        pass       output_tok_per_s=2948.779 Δ=+0.000 95% CI [+0.000, +0.000] output_mismatch_count=0/288 output_match_percent=100.000
+stress    cap32           pass       output_tok_per_s=6938.231 Δ=+4256.138 95% CI [+4251.879, +4260.398] output_mismatch_count=84/288 output_match_percent=70.833
+stress    cap16           pass       output_tok_per_s=4651.256 Δ=+1969.163 95% CI [+1517.577, +2420.750] output_mismatch_count=81/288 output_match_percent=71.875
+stress    baseline        pass       output_tok_per_s=2682.093 Δ=+0.000 95% CI [+0.000, +0.000] output_mismatch_count=0/288 output_match_percent=100.000

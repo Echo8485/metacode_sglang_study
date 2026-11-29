@@ -22,6 +22,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "common")
 from client import DEFAULT_URL, flush_cache, generate, random_ids  # noqa: E402
 
 
+def flush_or_abort(url: str) -> None:
+    if not flush_cache(url):
+        raise SystemExit("cache를 비우지 못해 측정을 중단했습니다. 서버 로그를 확인하세요.")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--url", default=DEFAULT_URL)
@@ -37,13 +42,13 @@ def main() -> None:
     for L in [int(x) for x in args.prefix_lens.split(",")]:
         prefix = random_ids(L, seed=1000 + L)
         for mode in ("cold", "warm"):
-            flush_cache(args.url)
+            flush_or_abort(args.url)
             if mode == "warm" and L > 0:
                 generate(input_ids=prefix + random_ids(args.suffix_len, seed=-1), max_new_tokens=1, url=args.url)
             ttfts, cached = [], []
             for i in range(args.repeat):
                 if mode == "cold":
-                    flush_cache(args.url)
+                    flush_or_abort(args.url)
                 ids = prefix + random_ids(args.suffix_len, seed=L * 100 + i)
                 r = generate(input_ids=ids, max_new_tokens=args.output_len, url=args.url)
                 ttfts.append(r["ttft"] * 1000)

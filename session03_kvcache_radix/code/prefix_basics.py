@@ -29,7 +29,8 @@ def ask(label, ids, max_new_tokens=16, expect=""):
     return r
 
 
-flush_cache()
+if not flush_cache():
+    raise SystemExit("cache를 비우지 못해 측정을 중단했습니다. 서버 로그를 확인하세요.")
 print("flush 완료 — tree가 비었습니다\n")
 r1 = ask("1) P + Q1  (처음)", P + Q1, expect="0 — 빈 tree")
 ask("2) P + Q2", P + Q2, expect="≈1000 — P까지 공유, Q에서 갈라짐(split)")

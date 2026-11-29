@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-29T05:23:58.964984+00:00",
+  "mode": "gpu",
+  "track": "prefix",
+  "profiles": [
+    "standard",
+    "stress"
+  ],
+  "seeds": [
+    22,
+    33,
+    44
+  ],
+  "config_names": [
+    "baseline",
+    "mine"
+  ],
+  "settings": {
+    "baseline": [
+      "--max-total-tokens",
+      "24576",
+      "--cuda-graph-max-bs-decode",
+      "32",
+      "--schedule-policy",
+      "fcfs",
+      "--radix-eviction-policy",
+      "lru"
+    ],
+    "mine": [
+      "--max-total-tokens",
+      "24576",
+      "--cuda-graph-max-bs-decode",
+      "32",
+      "--schedule-policy",
+      "lpm",
+      "--radix-eviction-policy",
+      "lru",
+      "--cuda-graph-bs-decode",
+      "1",
+      "2",
+      "4",
+      "8",
+      "16",
+      "32"
+    ]
+  },
+  "order": "paired",
+  "python": "3.12.16",
+  "command": [
+    "run.py",
+    "prefix",
+    "--configs",
+    "baseline,mine",
+    "--seeds",
+    "22,33,44",
+    "--profiles",
+    "standard,stress",
+    "--order",
+    "paired",
+    "--out",
+    "results/final-custom-confirm",
+    "--config-file",
+    "/group-volume/jh_leo.shin/experiments/course_h100_verification_20261129/student_ready/capstone_custom_config.json"
+  ],
+  "commit": "5864ce92e24903c0fa2f97e7c56b78e62eec261f",
+  "gpu": [
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16",
+    "NVIDIA H100 80GB HBM3, 81559 MiB, 580.126.16"
+  ],
+  "model": "/group-volume/Qwen3-1.7B",
+  "model_revision": null,
+  "cuda_visible_devices": "0",
+  "sglang": "0.5.23",
+  "torch": "2.14.1+cu130"
+}

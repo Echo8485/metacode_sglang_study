@@ -12,3 +12,5 @@
 4. 두 설정의 짝별 차이와 구간을 적습니다. 표준 트래픽에서만 이겼다면 캐시 재사용이 많은 환경이라는 조건을 붙입니다.
 
 [수업 H100의 LPM/FCFS 비교](../../docs/worked-results/session03.md#선택-실습에서-읽을-것)에서는 24,000-slot pool에 여러 prefix를 섞었습니다. 두 설정이 각각 256개를 완료했고, LPM에서 로그 cache hit 83.5%, FCFS에서 45.5%였습니다. 출력 처리량은 각각 5,074와 2,489 tok/s였습니다. 이 결과에서 다음 프로젝트의 가설을 세울 수 있습니다. 새 트래픽의 TTFT는 프로젝트 CSV에서 확인합니다.
+
+**[강사 H100 capstone 작성 예시](../../docs/worked-results/project/capstone_example.md)**에서는 같은 LPM 가설이 실제 프로젝트 트래픽에서 cache hit와 throughput은 높였지만 p95 TTFT를 악화했습니다. 실패한 LFU 시도와 함께 baseline 유지 판단을 기록하는 방법을 보여 줍니다. 이것은 H100 참고 분석일 뿐이며, 학생은 자기 후보를 추가하고 현재 runner의 flag 허용 목록·raw hash 검증·run별 divergence 보고를 따라야 합니다. exact text mismatch는 분석 중단 조건이 아니라 필수 보고 지표입니다.

@@ -1,11 +1,24 @@
 #!/usr/bin/env bash
-# 복사한 뒤 결과를 제출하는 repository와 일치하도록 아래 네 값을 수정하세요.
+# 복사한 뒤 최종 후보를 보기 전에 아래 값을 수정하고 그대로 고정하세요.
 set -euo pipefail
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 track=prefix
-candidate=lpm
+candidate=mine  # 제공 예시 이름이 아니라 custom JSON에 추가한 자기 후보
 seeds=22,33,44
+chat_itl_ms=100
+chat_gap_ms=100
+deadline_s=12
 output=${1:-results/final/my-confirm}
+config_file=${2:-}  # 선택: 복사해 자기 후보를 추가한 JSON 경로
+
+config_args=()
+if [ -n "$config_file" ]; then
+  config_args=(--config-file "$config_file")
+fi
+
 python3 final_projects/run.py "$track" --configs "baseline,$candidate" --seeds "$seeds" \
-  --profiles standard,stress --order paired --out "$output"
+  --profiles standard,stress --order paired --out "$output" "${config_args[@]}"
+python3 final_projects/analyze.py "$output" \
+  --chat-itl-ms "$chat_itl_ms" --chat-gap-ms "$chat_gap_ms" --deadline-s "$deadline_s" \
+  --csv "$output/summary.csv" --plot "$output/summary.png"

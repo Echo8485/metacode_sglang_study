@@ -18,6 +18,7 @@ from pathlib import Path
 
 from workloads import PROFILES, TRACKS, execute_workload, make_workload, timeline, warm_up
 from client import server_info
+from analyze import add_output_comparisons
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = Path(__file__).with_name("configs.json")
@@ -25,6 +26,50 @@ MODEL = "Qwen/Qwen3-1.7B"
 MODEL_REVISION = "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
 SGLANG_VERSION = "0.5.23"
 RESERVED_FLAGS = {"--model", "--model-path", "--revision", "--host", "--port", "--log-level"}
+QUALITY_CHANGING_FLAGS = {"--quantization", "--quantization-param-path", "--torchao-config", "--dtype"}
+VALUE_FLAGS = {
+    "--max-total-tokens", "--max-running-requests", "--max-prefill-tokens",
+    "--chunked-prefill-size", "--prefill-decode-interval", "--schedule-policy",
+    "--schedule-conservativeness", "--radix-eviction-policy", "--mem-fraction-static",
+    "--page-size", "--cuda-graph-max-bs-decode",
+}
+MULTI_VALUE_FLAGS = {"--cuda-graph-bs-decode"}
+BOOLEAN_FLAGS = {"--enable-mixed-chunk", "--disable-radix-cache", "--disable-cuda-graph"}
+REVIEWED_FLAGS = VALUE_FLAGS | MULTI_VALUE_FLAGS | BOOLEAN_FLAGS
+
+
+def validate_server_args(name: str, args: list[str]) -> None:
+    """Allow only reviewed scheduling/KV/execution controls, never arbitrary server args."""
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        flag, separator, value = arg.partition("=")
+        if flag in RESERVED_FLAGS:
+            raise ValueError("모델은 MODEL 환경 변수로 지정하세요. 포트와 주소는 runner가 관리합니다.")
+        if flag in QUALITY_CHANGING_FLAGS:
+            raise ValueError(f"{name}: 출력 품질을 바꾸는 {flag}는 lossless scheduling 프로젝트에서 금지합니다.")
+        if flag not in REVIEWED_FLAGS:
+            raise ValueError(f"{name}: 검토되지 않은 server argument {flag}는 허용하지 않습니다.")
+        if flag in MULTI_VALUE_FLAGS:
+            values = [value] if separator else []
+            if separator and not value:
+                raise ValueError(f"{name}: {flag} 값이 비어 있습니다.")
+            while index + 1 < len(args) and not args[index + 1].startswith("--"):
+                index += 1
+                values.append(args[index])
+            if not values:
+                raise ValueError(f"{name}: {flag} 값이 필요합니다.")
+        elif flag in VALUE_FLAGS:
+            if separator:
+                if not value:
+                    raise ValueError(f"{name}: {flag} 값이 비어 있습니다.")
+            else:
+                index += 1
+                if index >= len(args) or args[index].startswith("--"):
+                    raise ValueError(f"{name}: {flag} 값이 필요합니다.")
+        elif separator:
+            raise ValueError(f"{name}: boolean flag {flag}에는 값을 붙이지 않습니다.")
+        index += 1
 
 
 def write_json(path: Path, data: object) -> None:
@@ -46,8 +91,7 @@ def select_configs(path: Path, track: str, names: list[str]) -> dict[str, list[s
         args = [*common, *extra]
         if any(not isinstance(arg, str) or not arg for arg in args):
             raise ValueError(f"{name}의 server argument는 문자열이어야 합니다.")
-        if any(arg.split("=", 1)[0] in RESERVED_FLAGS for arg in args):
-            raise ValueError("모델은 MODEL 환경 변수로 지정하세요. 포트와 주소는 runner가 관리합니다.")
+        validate_server_args(name, args)
         if os.environ.get("MODEL", MODEL) == MODEL:
             args = ["--revision", MODEL_REVISION, *args]
         selected[name] = args
@@ -155,6 +199,8 @@ def execute(args, settings) -> None:
         finally:
             if owns_server and (log_dir / "server.pid").exists():
                 subprocess.run(["bash", "common/stop.sh"], cwd=ROOT, env=env, check=True)
+    indexed_rows = {(row["profile"], row["config"], row["seed"]): row for row in rows}
+    add_output_comparisons(out, info, indexed_rows)
     with (out / "runs.csv").open("w", newline="", encoding="utf-8") as data:
         writer = csv.DictWriter(data, fieldnames=list(rows[0]))
         writer.writeheader()

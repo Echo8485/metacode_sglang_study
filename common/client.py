@@ -85,6 +85,7 @@ def generate(
 
     반환 dict:
         ttft            첫 token이 클라이언트에 도착할 때까지 (s). stream=False면 None
+        first_chunk_tokens  첫 token 청크에 포함된 token 수. stream=False면 None
         itls            token 사이 간격 리스트 (s). 청크 하나에 k개 token이 오면 간격을 k로 나눠 k번 기록
         e2e             요청 전체 (s)
         prompt_tokens / completion_tokens / cached_tokens   서버 meta_info 값
@@ -104,6 +105,7 @@ def generate(
         meta = out.get("meta_info", {})
         return {
             "ttft": None,
+            "first_chunk_tokens": None,
             "itls": [],
             "e2e": e2e,
             "prompt_tokens": meta.get("prompt_tokens"),
@@ -115,6 +117,7 @@ def generate(
         }
 
     ttft = None
+    first_chunk_tokens = None
     itls: List[float] = []
     token_times: List[float] = []
     last_t = None
@@ -145,6 +148,7 @@ def generate(
             token_times.append(now)
             if ttft is None:
                 ttft = now - t0
+                first_chunk_tokens = new_tokens
                 if on_first_token is not None:
                     on_first_token()
                 # 첫 청크에 token이 여러 개 실려 오면 나머지는 ITL 0으로 취급하지 않고 버린다.
@@ -155,6 +159,7 @@ def generate(
     e2e = time.perf_counter() - t0
     return {
         "ttft": ttft,
+        "first_chunk_tokens": first_chunk_tokens,
         "itls": itls,
         "e2e": e2e,
         "prompt_tokens": meta.get("prompt_tokens"),

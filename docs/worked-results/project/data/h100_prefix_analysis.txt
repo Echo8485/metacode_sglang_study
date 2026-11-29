@@ -1,0 +1,6 @@
+standard  lfu             pass       ttft_ms_p95=390.683 Δ=-0.793 95% CI [-16.907, +15.320] output_mismatch_count=10/288 output_match_percent=96.528
+standard  baseline        pass       ttft_ms_p95=391.477 Δ=+0.000 95% CI [+0.000, +0.000] output_mismatch_count=0/288 output_match_percent=100.000
+standard  lpm             pass       ttft_ms_p95=408.629 Δ=+17.152 95% CI [+5.026, +29.279] output_mismatch_count=15/288 output_match_percent=94.792
+stress    lfu             pass       ttft_ms_p95=812.295 Δ=-3.235 95% CI [-9.839, +3.369] output_mismatch_count=0/288 output_match_percent=100.000
+stress    baseline        pass       ttft_ms_p95=815.530 Δ=+0.000 95% CI [+0.000, +0.000] output_mismatch_count=0/288 output_match_percent=100.000
+stress    lpm             pass       ttft_ms_p95=978.077 Δ=+162.547 95% CI [+130.192, +194.902] output_mismatch_count=7/288 output_match_percent=97.569

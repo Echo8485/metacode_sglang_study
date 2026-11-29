@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import statistics
@@ -25,6 +26,53 @@ def paired_interval(deltas: list[float]) -> tuple[float, float | None, float | N
         return average, None, None
     half = T975[len(deltas) - 2] * statistics.stdev(deltas) / math.sqrt(len(deltas))
     return average, average - half, average + half
+
+
+def load_output_records(path: Path, config: str, profile: str, seed: int, expected: int) -> dict[int, dict]:
+    raw_path = path / "raw" / f"{config}_{profile}_s{seed}.json"
+    payload = json.loads(raw_path.read_text(encoding="utf-8"))
+    requests = payload.get("requests")
+    if not isinstance(requests, list) or len(requests) != expected:
+        raise ValueError(f"원시 요청 수가 runs.csv와 다릅니다. {raw_path}")
+    records = {}
+    for request in requests:
+        idx = request.get("idx")
+        text = request.get("text")
+        digest = request.get("output_sha256")
+        if not isinstance(idx, int) or isinstance(idx, bool) or idx in records:
+            raise ValueError(f"원시 요청 idx가 없거나 중복됩니다. {raw_path}")
+        if not isinstance(text, str) or not isinstance(digest, str):
+            raise ValueError(f"요청 {idx}의 text/output_sha256이 없습니다. {raw_path}")
+        if digest != hashlib.sha256(text.encode("utf-8")).hexdigest():
+            raise ValueError(f"요청 {idx}의 출력 해시가 text와 일치하지 않습니다. {raw_path}")
+        records[idx] = request
+    return records
+
+
+def add_output_comparisons(path: Path, manifest: dict, rows: dict) -> None:
+    """Verify raw records and attach numerical-divergence evidence to every run."""
+    for profile in manifest["profiles"]:
+        for seed in manifest["seeds"]:
+            baseline_key = (profile, "baseline", seed)
+            expected = int(rows[baseline_key]["expected_requests"])
+            baseline = load_output_records(path, "baseline", profile, seed, expected)
+            for config in manifest["config_names"]:
+                key = (profile, config, seed)
+                candidate = (baseline if config == "baseline" else load_output_records(
+                    path, config, profile, seed, int(rows[key]["expected_requests"])))
+                if baseline.keys() != candidate.keys():
+                    raise ValueError(f"출력 요청 불일치: {profile} s{seed} {config}의 요청 idx가 baseline과 다릅니다.")
+                comparisons = len(baseline)
+                mismatches = sum(
+                    (reference["text"], reference["output_sha256"])
+                    != (candidate[idx]["text"], candidate[idx]["output_sha256"])
+                    for idx, reference in baseline.items()
+                )
+                rows[key].update(
+                    output_mismatch_count=mismatches,
+                    output_comparisons=comparisons,
+                    output_match_percent=100.0 * (comparisons - mismatches) / comparisons,
+                )
 
 
 def load_campaign(path: Path) -> tuple[dict, dict]:
@@ -56,6 +104,7 @@ def load_campaign(path: Path) -> tuple[dict, dict]:
         counts = {values["completed"] for key, values in rows.items() if key[0] == profile}
         if len(counts) != 1 or min(counts) < 1:
             raise ValueError(f"{profile}의 완료 요청 수가 일치해야 합니다.")
+    add_output_comparisons(path, manifest, rows)
     return manifest, rows
 
 
@@ -88,10 +137,17 @@ def summarize_campaign(manifest: dict, rows: dict, chat_itl: float, chat_gap: fl
                 status = "fail" if excesses else "pass"
             else:
                 status = "smoke-only"
+            mismatch_count = sum(sample.get("output_mismatch_count", 0) for sample in samples)
+            comparisons = sum(sample.get("output_comparisons", 0) for sample in samples)
+            match_percent = (100.0 * (comparisons - mismatch_count) / comparisons
+                             if comparisons else None)
             per_profile.append({"profile": profile, "config": config, "baseline": reference,
                                 "objective": metric, "objective_mean": statistics.mean(values),
                                 "delta_mean": average, "ci95_low": low, "ci95_high": high,
                                 "seed_deltas": ";".join(f"{seed}:{delta:.6g}" for seed, delta in zip(seeds, diffs)),
+                                "output_mismatch_count": mismatch_count,
+                                "output_comparisons": comparisons,
+                                "output_match_percent": match_percent,
                                 "status": status, "violations": "; ".join(excesses)})
         summaries.extend(sorted(per_profile, key=lambda row: (row["status"] != "pass",
                                                                 (-1 if maximize else 1) * row["objective_mean"])))
@@ -138,9 +194,13 @@ def main() -> None:
         for row in summaries:
             low, high = row["ci95_low"], row["ci95_high"]
             interval = f"[{low:+.3f}, {high:+.3f}]" if low is not None else "—"
+            match = (f"{row['output_match_percent']:.3f}"
+                     if row["output_match_percent"] is not None else "—")
             print(f"{row['profile']:<9} {row['config']:<15} {row['status']:<10} "
                   f"{row['objective']}={row['objective_mean']:.3f} "
-                  f"Δ={row['delta_mean']:+.3f} 95% CI {interval}")
+                  f"Δ={row['delta_mean']:+.3f} 95% CI {interval} "
+                  f"output_mismatch_count={row['output_mismatch_count']:g}/"
+                  f"{row['output_comparisons']:g} output_match_percent={match}")
             if row["violations"]:
                 print(f"  {row['violations']}")
         if args.csv:

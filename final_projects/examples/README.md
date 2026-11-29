@@ -6,4 +6,6 @@
 - [`mixed` 예시](mixed.md)
 - [`batch` 예시](batch.md)
 
+**[실제 H100 데이터로 작성한 capstone 예시](../../docs/worked-results/project/capstone_example.md)**는 workload 분석, 독립 가설, 실패한 LFU·LPM 시도, paired 결과와 한계를 연결합니다. H100 강사 자료이며 RTX 4090 목표값이나 출력 correctness 증거로 재사용할 수 없습니다.
+
 [프로젝트 실행 가이드](../README.md) · [Session 6 짝별 비교 연습](../../docs/worked-results/session06.md)

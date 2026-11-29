@@ -20,11 +20,16 @@
 | 0:55–1:50 | **실습** — 실습 2·4 · 실습 1은 강사 로그로, 3은 선택 | [lab.md](lab.md) |
 | 1:50–2:00 | **과제 안내** | [assignment.md](assignment.md) |
 
+## 최종 프로젝트 4주차 과제 milestone (필수)
+
+강사가 공지한 seed로 세 workload에 **무작위 균등 배정**합니다. 선호 순위는 받지 않습니다. 이번 주 과제로 `submissions/final/<github-id>/milestones.md`에 배정 seed·트랙, 요청 수·길이·동시성과 stress 차이를 포함한 workload 분석, 예상 병목과 독립 가설, 목표 지표·한도·seed, **제공 예시와 다른 자기 후보**가 바꿀 값과 수치 예측을 기록합니다. [전체 프로젝트 계약](../session06_benchmark_production/final_project.md) · [배정 도구](../final_projects/allocate.py)
+
 ## 강사 체크리스트
 
 - [ ] §2 숫자 예제를 학생과 함께 계산 (과제 Part A와 같은 형식)
 - [ ] 리허설에서 lab 1의 `eos`가 실제로 retraction을 일으키는지 확인. 안 생기면 pool 크기/`max_new_tokens` 조정값을 공지
 - [ ] lab 1, 2는 각각 서버를 3–4번 띄움 → 학생들이 동시에 시작하도록 안내 (기다리는 시간에 로그 읽기 과제 부여)
-- [ ] "p50은 같은데 p99만 다르다"는 순간을 꼭 짚기 — Session 6 벤치마크 방법론으로 이어짐
+- [ ] "pooled p99는 나빠졌는데 피해자별 최악 간격은 10배 이상 줄었다"는 H100 사례(4.1→9.7 ms vs 148.9→13.9 ms)를 꼭 짚기. 학생 GPU 수치로 제시하지 말고 지표 선택 사례로 사용
+- [ ] 타임라인은 client가 관찰한 SSE chunk 간격임을 명시. 개별 token 생성 시각·prefill chunk 시간은 서버 로그/trace 없이 단정하지 않기
 
 ## 이번 회차 GPU 예산: $2.0 (수업 $0.8 + 과제 $1.2)

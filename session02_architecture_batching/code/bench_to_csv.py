@@ -48,7 +48,7 @@ def main() -> None:
 
     out = args.out or os.path.splitext(args.jsonl[0])[0] + ".csv"
     with open(out, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["tag"] + KEEP)
+        w = csv.DictWriter(f, fieldnames=["tag"] + KEEP, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     print(f"{len(rows)} rows → {out}")

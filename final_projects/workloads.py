@@ -64,8 +64,10 @@ def measure_request(
         response["t_start_rel"] = start - origin
         response["finish_s"] = start - origin + response["e2e"]
         response["token_times"] = [value - origin for value in response["token_times"]]
-        response.pop("text")
         record.update(response)
+        if not isinstance(record.get("text"), str):
+            raise ValueError("서버 응답에 생성 text가 없습니다.")
+        record["output_sha256"] = hashlib.sha256(record["text"].encode("utf-8")).hexdigest()
         if not record["stream_done"]:
             raise ValueError("스트림이 [DONE]을 보내기 전에 끝났습니다.")
         if record["completion_tokens"] != spec["max_new_tokens"] or record["prompt_tokens"] != record["input_len"]:

@@ -4,7 +4,8 @@
     t=0      '피해자' 16명이 streaming으로 대화 중 (입력 256, 출력 600)
     t=2s     '가해자' 긴 프롬프트 도착 (입력 16000, 출력 8)
     t=4.5s   가해자 하나 더
-피해자들의 token 도착 시각을 전부 기록해서, 가해자 prefill 동안 ITL이 얼마나 튀는지 본다.
+피해자들의 SSE chunk 도착 시각을 client에서 기록해, 가해자 요청 전후의 간격을 본다.
+이 관찰만으로 엔진 token 시각이나 개별 prefill chunk 시간을 증명하지는 않는다.
 
     bash common/launch.sh chunk4096                                   # 기본 (4090: chunked_prefill_size=4096)
     python session04_scheduler/code/interference.py --tag chunk4096 --out results/s04_interference.csv \
@@ -36,8 +37,9 @@ def main() -> None:
     p.add_argument("--aggressor-in", type=int, default=16000)
     p.add_argument("--aggressor-at", default="2.0,4.5", help="가해자 도착 시각들 (s)")
     p.add_argument("--tag", default="run")
+    p.add_argument("--run-id", default="1", help="같은 설정의 반복 실행을 구분하는 ID")
     p.add_argument("--out", default="results/s04_interference.csv")
-    p.add_argument("--timeline", default=None, help="피해자 token 도착 시각 JSON (그래프용)")
+    p.add_argument("--timeline", default=None, help="client가 관찰한 피해자 SSE chunk 시각 JSON")
     args = p.parse_args()
 
     flush_cache(args.url)
@@ -59,8 +61,10 @@ def main() -> None:
         aggressors = {i: task.result() for i, task in enumerate(aggressor_tasks)}
 
     all_itl = [x * 1000 for r in victims.values() for x in r["itls"]]
-    worst = [max(r["itls"]) * 1000 for r in victims.values() if r["itls"]]
-    if not all_itl:
+    # pooled ITL은 token 수로 정규화하지만, 최악 공백은 SSE chunk 도착 시각 그대로 본다.
+    worst = [max(end - start for start, end in zip(r["token_times"], r["token_times"][1:])) * 1000
+             for r in victims.values() if len(r["token_times"]) >= 2]
+    if not all_itl or not worst:
         raise SystemExit("기존 요청의 token 간격을 측정하지 못했습니다.")
     for aggressor_data in aggressors.values():
         arrival = t0 + aggressor_data["arrive_s"]
@@ -73,10 +77,16 @@ def main() -> None:
             raise SystemExit("두 요청이 겹치지 않았습니다. --aggressor-at을 앞당기거나 --victim-out을 늘려 두 설정을 다시 비교하세요.")
     row = {
         "tag": args.tag,
+        "run_id": args.run_id,
+        "aggressor_in": args.aggressor_in,
+        "victim_in": args.victim_in,
+        "victim_out": args.victim_out,
+        "aggressor_at": args.aggressor_at,
         "victim_itl_ms_p50": percentile(all_itl, 50),
         "victim_itl_ms_p99": percentile(all_itl, 99),
         "victim_itl_ms_max": max(all_itl),
         "victim_worst_gap_ms_mean": sum(worst) / len(worst),  # 피해자 1명이 겪은 '가장 긴 멈춤'의 평균
+        "victim_worst_gap_ms_max": max(worst),
         "victim_e2e_s_mean": sum(r["e2e"] for r in victims.values()) / len(victims),
         "aggressor_ttft_ms_mean": sum(a["ttft_ms"] for a in aggressors.values()) / len(aggressors),
     }
@@ -89,6 +99,11 @@ def main() -> None:
         with open(args.timeline, "w") as f:
             json.dump({
                 "tag": args.tag,
+                "run_id": args.run_id,
+                "aggressor_in": args.aggressor_in,
+                "victim_in": args.victim_in,
+                "victim_out": args.victim_out,
+                "aggressor_at": args.aggressor_at,
                 "aggressors": aggressors,
                 "victims": {i: [t - t0 for t in r["token_times"]] for i, r in victims.items()},
             }, f)

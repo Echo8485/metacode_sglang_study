@@ -1,0 +1,5 @@
+[2026-11-29 05:19:22] Decode batch, #running-req: 8, #token: 1918, token usage: 0.00, accept len: 4.50, accept rate: 0.23, cuda graph: True, gen throughput (token/s): 5910.92, #queue-req: 0
+[2026-11-29 05:19:22] Decode batch, #running-req: 8, #token: 2643, token usage: 0.01, accept len: 2.21, accept rate: 0.08, cuda graph: True, gen throughput (token/s): 3270.15, #queue-req: 0
+[2026-11-29 05:19:22] Decode batch, #running-req: 7, #token: 2182, token usage: 0.00, accept len: 1.41, accept rate: 0.03, cuda graph: True, gen throughput (token/s): 1954.82, #queue-req: 0
+[2026-11-29 05:19:22] Decode batch, #running-req: 4, #token: 1593, token usage: 0.00, accept len: 1.75, accept rate: 0.05, cuda graph: True, gen throughput (token/s): 1108.42, #queue-req: 0
+[2026-11-29 05:19:23] Decode batch, #running-req: 1, #token: 442, token usage: 0.00, accept len: 1.67, accept rate: 0.04, cuda graph: True, gen throughput (token/s): 931.38, #queue-req: 0

@@ -1,0 +1,4 @@
+standard  baseline        pass       ttft_ms_p95=390.624 Δ=+0.000 95% CI [+0.000, +0.000] output_mismatch_count=0/288 output_match_percent=100.000
+standard  mine            pass       ttft_ms_p95=407.869 Δ=+17.245 95% CI [-3.010, +37.500] output_mismatch_count=44/288 output_match_percent=84.722
+stress    baseline        pass       ttft_ms_p95=814.532 Δ=+0.000 95% CI [+0.000, +0.000] output_mismatch_count=0/288 output_match_percent=100.000
+stress    mine            pass       ttft_ms_p95=897.404 Δ=+82.872 95% CI [-241.672, +407.417] output_mismatch_count=7/288 output_match_percent=97.569

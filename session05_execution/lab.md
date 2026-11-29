@@ -1,18 +1,18 @@
 # Session 5 실습 — step 시간을 분해하고, 하나씩 줄여 보기
-> **2시간 수업 기준:** 필수 1·2·6 / 선택 3–5 (과제 주제로 연결)
+> **2시간 수업 기준:** 필수 1·2·4·5·6 / 선택 3. 준비·코드 읽기는 실습 전에 마칩니다.
 
-> 실습 55분 (2시간 수업 기준) / GPU 예산 약 $1.0 / 결과물: `results/s05_*.jsonl|csv|txt`
+> 필수 실습 50분 경로 / 목표 GPU 예산 약 $1.0(4090 소요 시간은 미검증) / 결과물: `results/s05_*.jsonl|csv|txt`
 > 모델 로딩이 여러 번 일어납니다. 각 단계는 스크립트가 알아서 띄우고 끕니다.
 
 | # | 실습 | 시간 |
 |---|---|---|
-| 0 | 준비 + 코드 읽기 (ForwardBatch 찍어 보기) | 실습 직전 + 5분 |
+| 0 | 준비 + 코드 읽기 (ForwardBatch 찍어 보기) | 실습 전 사전 준비 |
 | 1 | `one_batch`: batch별 decode step과 roofline ⭐ | 12분 |
 | 2 | CUDA graph ON/OFF ⭐ | 10분 |
 | 3 | Attention backend: flashinfer vs triton | 8분 |
 | 4 | 양자화: BF16 vs FP8 weight vs FP8 KV ⭐ | 15분 |
 | 5 | Speculative decoding (NGRAM) | 10분 |
-| 6 | 정리 & Terminate | 5분 |
+| 6 | 정리 & Terminate | 3분 |
 
 ## 0. 준비
 
@@ -92,7 +92,7 @@ python3 session05_execution/code/onebatch_to_csv.py results/s05_onebatch.jsonl
 
 ---
 
-## 4. 선택 실습 · BF16 vs FP8 weight vs FP8 KV (15분)
+## 4. BF16 vs FP8 weight vs FP8 KV ⭐ (15분)
 
 ```bash
 bash session05_execution/code/quant_compare.sh
@@ -105,8 +105,8 @@ cat results/s05_quant_memory.txt
 | fp8w | | | | | |
 | fp8kv | | | | | |
 
-- fp8w: weight 메모리가 절반이 됐나요? batch=1 ITL은 몇 배 빨라졌나요? 이론(2배)과의 차이는?
-- fp8kv: KV #tokens가 약 2배가 됐나요? 속도는 빨라졌나요, 느려졌나요? (backend의 FP8 KV 지원 여부)
+- fp8w: weight 메모리가 정확히 절반이 아닌 이유는 무엇인가요? Qwen3-1.7B의 tied embedding/LM head가 BF16으로 남는다는 점을 반영한 weight-only roofline은 3.413→2.015 ms(1.694배)입니다. batch=1 ITL 배율과 왜 다른가요?
+- fp8kv: KV #tokens가 약 2배가 됐나요? 속도는 빨라졌나요, 느려졌나요? (backend의 FP8 KV 지원과 dequant 비용)
 - 출력 품질 확인 (서버를 하나 띄워서 같은 프롬프트로 비교):
 
   ```bash
@@ -119,7 +119,7 @@ cat results/s05_quant_memory.txt
 
 ---
 
-## 5. Speculative decoding — NGRAM (10분)
+## 5. Speculative decoding — NGRAM ⭐ (10분)
 
 ```bash
 bash common/launch.sh spec_off --mem-fraction-static 0.7 --cuda-graph-max-bs-decode 8
@@ -129,6 +129,8 @@ bash common/stop.sh
 bash common/launch.sh spec_ngram --speculative-algorithm NGRAM --speculative-num-draft-tokens 16 \
   --speculative-ngram-max-bfs-breadth 10 --mem-fraction-static 0.7 --cuda-graph-max-bs-decode 8
 python3 session05_execution/code/spec_ngram.py --tag ngram --out results/s05_spec.csv
+# 두 번째 arm은 results/s05_spec_outputs.jsonl의 같은 요청과 자동 짝지어 비교합니다.
+# 짝이 불완전하면 중단하고, text 차이는 divergence 열과 성능 행에 함께 기록합니다.
 grep "accept len" logs/server_spec_ngram.log | tail -5
 bash common/stop.sh
 ```
@@ -141,6 +143,9 @@ bash common/stop.sh
 | creative | 8 | | | | |
 
 - 두 서버에 같은 KV 메모리 비율과 decode graph 상한을 적용합니다. speculative 검증 방식은 서버가 따로 정할 수 있으므로 시작 로그도 남기세요.
+- 스크립트는 temperature 0, `ignore_eos=True`, 출력 400 token을 강제하고 미완료 스트림·조기 EOS·입력/작업량 불일치를 거부합니다. `s05_spec_outputs.jsonl`에는 raw text, prompt/output SHA-256과 첫 청크 token 수를 남기고, OFF/ON text 차이는 `output_mismatch_count`, `output_comparisons`, `output_match_percent`로 기록합니다. mismatch가 있다고 성능 행을 삭제하지 않지만, 원인을 수치 오차로 단정하거나 output-equivalent 개선이라고 주장하지도 않습니다.
+- 첫 arm은 비교 상대가 없으므로 `output_comparisons=0`이고 match %는 비어 있습니다. 두 번째 arm에서 같은 workload·동시성·요청 index의 짝이 하나라도 빠지면 100%로 추정하지 않고 중단합니다.
+- 요청당 post-TTFT 처리량의 분자는 `completion_tokens - first_chunk_tokens`입니다. 첫 청크에 1개가 아니라 여러 token이 올 수 있으므로 무조건 1을 빼지 않습니다. `first_chunk_tokens_median`으로 확인하세요.
 - 어떤 workload/동시성에서 이득이 가장 큰가요? 손해를 보는 칸이 있나요?
 - `accept len`과 배율의 관계는? (배율 ≈ accept len ÷ (verify step 비용 / 일반 step 비용))
 
@@ -165,6 +170,6 @@ python3 common/plot.py results/s05_onebatch.csv --x batch_size \
 | 증상 | 해결 |
 |---|---|
 | `one_batch`가 "서버가 GPU를 쓰고 있습니다" | `bash common/stop.sh` |
-| `--quantization fp8` 시작 실패 | GPU가 FP8을 지원하지 않음 (3090 등) → 결과에 기록하고 건너뜀 |
+| `--quantization fp8` 시작 실패 | 특정 GPU/backend/SGLang 조합의 시작 지원 문제일 수 있음. 로그의 실제 오류를 기록하고 건너뜀. 반대로 시작됐다고 native FP8 가속이 있다는 뜻은 아니며, 오래된 GPU에서는 dequant 경로로 느려질 수 있음 |
 | NGRAM 서버 시작 실패 | `--cuda-graph-max-bs-decode 8` 등 문서 예시 인자가 빠졌는지 확인. 계속 실패하면 로그를 첨부해 강사에게 |
 | one_batch 결과 jsonl에 같은 tag가 여러 번 | 다시 실행할 때마다 행이 추가됩니다. 필요하면 `results/s05_onebatch.jsonl`을 지우고 다시 |

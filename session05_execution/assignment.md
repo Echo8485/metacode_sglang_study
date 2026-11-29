@@ -13,7 +13,15 @@
 BS="1 16" IN=2048 bash session05_execution/code/onebatch_sweep.sh base_2k
 BS="1 16" IN=2048 bash session05_execution/code/onebatch_sweep.sh nograph_2k --cuda-graph-backend-decode disabled
 python3 session05_execution/code/onebatch_to_csv.py results/s05_onebatch.jsonl
+python3 session05_execution/code/compare_arms.py results/s05_onebatch.csv \
+  --on base,base_2k --off nograph,nograph_2k \
+  --keys input_len,output_len,batch_size --metric median_decode_latency_ms \
+  --out results/s05_graph_effect.csv
+python3 common/plot.py results/s05_graph_effect.csv --x batch_size \
+  --y effect_off_over_on --group input_len --logx --out figures/s05_graph_effect.png
 ```
+
+`effect_off_over_on = OFF / ON`이므로 decode latency에서 1보다 크면 graph ON이 빠릅니다. run 이름이 위 예와 일치하지 않으면 `--on/--off`도 고치세요. 반복 실행을 추가하면 결과 CSV의 각 행에 `r1`, `r2` 같은 `repeat` 값을 기록하고 `--repeat repeat`를 붙입니다. 도구는 반복을 평균내지 않고 짝을 보존하며, 누락·중복된 짝은 오류로 거부합니다.
 
 수업 결과 파일은 로컬에서 새 결과와 합쳐 비교합니다. 두 입력 길이에서 batch별 ON/OFF 차이가 달라졌는지 보고, 차이가 작아도 그대로 기록합니다. 한 번 실행한 경우에는 워밍업 뒤 여러 decode step의 중앙값을 썼다고 적으세요. 차이가 작고 예산이 남으면 두 조건을 한 번 더 실행해 순위가 유지되는지 확인합니다.
 
@@ -31,7 +39,7 @@ python3 session05_execution/code/onebatch_to_csv.py results/s05_onebatch.jsonl
 
 ```markdown
 # <최적화 이름>: <한 줄 결론>
-예) FP8 weight: batch ≤ 16에서는 decode가 1.7배 빨라지지만, batch 128에서는 1.1배로 줄어든다
+예) CUDA graph: H100의 한 실행에서 batch 1의 OFF/ON은 4.25배, batch 128에서는 1.90배였다 (4090에서 재측정 필요)
 
 ## Hypothesis
 §3 식의 어느 항을 줄이는가? 그래서 어떤 조건에서 효과가 크고, 어떤 조건에서 사라질 것이라 예측하는가? (숫자로)
@@ -53,6 +61,8 @@ GPU / 모델 / 고정한 것 / 바꾼 것 / 반복 횟수 / 실행 명령 (한 �
 ## 도구
 
 - 서버 없이 step 시간: `bash session05_execution/code/onebatch_sweep.sh <tag> [인자]` (환경 변수 `BS`, `IN`, `OUT`로 sweep 범위 지정)
+- run별 bytes를 넣은 roofline CSV: `python3 session05_execution/code/onebatch_to_csv.py results/s05_onebatch.jsonl --weight-gb-by-run fp8w=2.031164928 --kv-bytes-by-run fp8kv=57344` (기본값은 BF16 weight 3.44 GB, BF16 KV 114,688 B/token)
+- ON/OFF 효과 배율: `compare_arms.py` (위 명령). latency는 OFF/ON > 1이 ON 개선이며 throughput을 비교할 때는 방향을 반대로 읽지 않도록 주의
 - 서버 부하: `common/loadgen.py` 또는 `session02_architecture_batching/code/sweep_concurrency.sh`
 - 다른 모델: `MODEL=Qwen/Qwen3-4B bash ...` (4B BF16 ≈ 8 GB, 4090에 충분히 들어감)
 

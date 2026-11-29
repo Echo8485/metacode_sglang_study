@@ -1,0 +1,7 @@
+input_len,output_len,batch_size,on_run,off_run,on_median_decode_latency_ms,off_median_decode_latency_ms,effect_off_over_on
+512,64,1,base,nograph,2.499,10.616,4.2481
+512,64,16,base,nograph,3.008,11.305,3.7583
+512,64,64,base,nograph,4.386,11.305,2.5775
+512,64,128,base,nograph,6.006,11.428,1.9028
+2048,64,1,base_2k,nograph_2k,2.585,11.232,4.3451
+2048,64,16,base_2k,nograph_2k,3.914,11.969,3.0580

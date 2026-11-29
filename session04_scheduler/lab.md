@@ -71,12 +71,12 @@ bash session04_scheduler/code/interference_sweep.sh
 
 실행 도중 출력하는 `스트리밍 중 n/16`을 확인합니다. 비교할 때 이 수가 작은 경우나 실험이 겹치지 않아 중단된 경우에는 두 조건 모두에서 도착 시각을 조정하세요. 예를 들어 `AGGRESSOR_AT=0.3 bash session04_scheduler/code/interference_sweep.sh`를 사용합니다. 아직 첫 token이 오기 전이었다면 더 늦추거나 `VICTIM_OUT`을 늘립니다.
 
-| tag | victim ITL p50 | victim ITL p99 | 최악 멈춤 평균 | 긴 요청 TTFT |
+| tag | pooled ITL p99 (보조) | 피해자별 worst-gap 평균 | worst-gap 최댓값 (1차) | 긴 요청 TTFT |
 |---|---:|---:|---:|---:|
 | chunk1024 | | | | |
 | chunk1024mx | | | | |
 
-- 긴 요청이 들어온 시각 전후를 그래프에서 확인하세요. p99와 최대 간격이 한 방향으로 변했나요?
+- 긴 요청이 들어온 시각 전후를 그래프에서 확인하세요. pooled p99와 피해자별 최악 간격이 한 방향으로 변했나요? 한 피해자에게 한 번 생긴 긴 공백은 전체 token을 합친 p99에서 작은 비중이 될 수 있습니다.
 - mixed에서 긴 요청의 TTFT도 달라졌나요? 두 사용자가 겪은 변화를 각각 한 문장으로 씁니다.
 - 강사 자료에 interval 또는 unchunked 결과가 있으면 같은 그림에 추가합니다. 직접 비교하려면 스크립트에 `nochunk chunk4096 chunk1024 chunk1024mx chunk1024pd`를 넘깁니다.
 
@@ -85,6 +85,8 @@ bash session04_scheduler/code/interference_sweep.sh
 python3 session04_scheduler/code/plot_timeline.py results/s04_timeline_chunk1024.json \
   results/s04_timeline_chunk1024mx.json --out figures/s04_itl_timeline.png
 ```
+
+그래프의 y값과 수직선은 **client 측에서 관찰한 SSE chunk 간격과 요청 시각**입니다. 엔진 token 생성 시각, 서버 admission 시각, 한 prefill chunk의 GPU 시간으로 읽으면 안 됩니다. 긴 요청과 긴 공백의 시간상 연관은 말할 수 있지만, chunk별 시간은 같은 run의 서버 로그와 request ID가 있는 extend/forward trace로 확인해야 합니다.
 
 ---
 

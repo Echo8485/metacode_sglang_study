@@ -1,0 +1,4 @@
+aggressor_in=8000: chunk1024 run_id=1 선택 — worst-gap max=62.68 ms, p99=3.72 ms(보조), aggressor TTFT=71.23 ms
+aggressor_in=16000: chunk1024mx run_id=1 선택 — worst-gap max=13.87 ms, p99=9.46 ms(보조), aggressor TTFT=163.18 ms
+saved results/s04_gapfix_slo.csv
+saved figures/s04_gapfix_slo.png

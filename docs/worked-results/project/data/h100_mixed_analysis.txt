@@ -1,0 +1,8 @@
+standard  mixed_chunk     pass       document_ttft_ms_mean=161.954 Δ=+3.313 95% CI [+1.610, +5.016] output_mismatch_count=10/51 output_match_percent=80.392
+standard  decode_interval pass       document_ttft_ms_mean=193.478 Δ=+34.837 95% CI [+34.441, +35.233] output_mismatch_count=7/51 output_match_percent=86.275
+standard  baseline        fail       document_ttft_ms_mean=158.641 Δ=+0.000 95% CI [+0.000, +0.000] output_mismatch_count=0/51 output_match_percent=100.000
+  s11 chat_gap_ms_max=150.074>100; s22 chat_gap_ms_max=149.695>100; s33 chat_gap_ms_max=150.730>100
+stress    mixed_chunk     pass       document_ttft_ms_mean=257.232 Δ=+23.000 95% CI [+18.012, +27.987] output_mismatch_count=10/54 output_match_percent=81.481
+stress    decode_interval pass       document_ttft_ms_mean=289.950 Δ=+55.717 95% CI [+52.147, +59.288] output_mismatch_count=6/54 output_match_percent=88.889
+stress    baseline        fail       document_ttft_ms_mean=234.233 Δ=+0.000 95% CI [+0.000, +0.000] output_mismatch_count=0/54 output_match_percent=100.000
+  s11 chat_gap_ms_max=298.849>100; s22 chat_gap_ms_max=299.891>100; s33 chat_gap_ms_max=298.326>100

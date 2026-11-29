@@ -1,0 +1,12 @@
+tag            concurrency     tok/s   $/1M tok  SLO
+bf16                     1       437     0.3754  통과
+bf16                    16      5304     0.0309  통과
+bf16                    64     12574     0.0130  통과
+fp8w                     1       491     0.3338  통과
+fp8w                    16      5889     0.0278  통과
+fp8w                    64     13685     0.0120  통과
+fp8kv                    1       416     0.3943  통과
+fp8kv                   16      5242     0.0313  통과
+fp8kv                   64     13318     0.0123  통과
+
+SLO 만족 최저 비용: 0.0120 $/1M output tokens  (tag=fp8w, concurrency=64)

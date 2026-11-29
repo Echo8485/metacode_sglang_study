@@ -308,22 +308,31 @@ prefill(compute-bound)에서는 FP8 tensor core가 BF16보다 연산 처리량�
 
 | 무엇을 | 플래그 | 효과 | 대가 |
 |---|---|---|---|
-| weight → FP8 | `--quantization fp8` (지원 조합에서 로딩 시 양자화) 또는 FP8 체크포인트 | weight 읽기 ½ → 작은 batch decode 최대 ~2배, weight 메모리 ½ → KV pool↑ | 정확도 소폭↓, FP8 tensor core 필요 (Ada/Hopper 이상: 4090 OK, 3090 X) |
-| KV → FP8 | `--kv-cache-dtype fp8_e4m3` | KV 메모리 ½ → **담을 수 있는 token 2배**, 긴 context decode의 KV 읽기 ½ | 정확도 소폭↓, backend가 FP8 KV를 지원해야 함 (안 되면 dequant 비용으로 오히려 느려짐) |
+| weight → FP8 | `--quantization fp8` (지원 조합에서 로딩 시 양자화) 또는 FP8 체크포인트 | 대부분의 linear weight 읽기 ½ → 작은 batch decode의 대역폭 하한 감소. 모델별 비양자화 tensor가 있으면 전체 weight는 정확히 ½이 아님 | 정확도 변화 가능. native FP8 acceleration은 Ada/Hopper에서 이용 가능하지만, 그보다 오래된 GPU에서 시작된다는 사실이 native 가속을 뜻하지는 않음 |
+| KV → FP8 | `--kv-cache-dtype fp8_e4m3` | KV 메모리 ½ → **담을 수 있는 token 2배**, 긴 context decode의 KV 읽기 ½ | 정확도 변화 가능, backend가 FP8 KV를 지원해야 함 (dequant 비용으로 오히려 느려질 수 있음) |
 | weight → INT4 (AWQ/GPTQ) | 양자화된 체크포인트 (자동 인식) | weight ¼ | 정확도↓, 큰 batch에서 dequant 비용, 연산은 결국 BF16/FP16 |
 
 **FP8 형식 (📖):** E4M3(지수 4비트, 가수 3비트 — 정밀도↑, 범위↓)과 E5M2(범위↑, 정밀도↓). 값을 FP8로 바꿀 때는 텐서(또는 채널, 블록)마다 **scale**을 곱해 FP8의 표현 범위에 맞춥니다. weight는 로딩 시 한 번, activation은 실행 중 동적으로(또는 미리 정한 scale로) 양자화합니다.
 
 ### 5.3 계산 예 (Qwen3-1.7B, 4090)
 
+Qwen3-1.7B는 embedding과 LM head가 **tied**이고, pinned v0.5.23 구현에서 이 tensor는 FP8로 양자화하지 않고 BF16으로 남습니다. 따라서 `전체 parameter 수 ÷ 2`로 계산하면 안 됩니다. vocab 151,936 × hidden 2,048 × BF16 2 bytes = **0.6223 GB**가 한 번만 남는다고 근사하면:
+
 ```text
-BF16      : weight 3.44 GB, KV pool ≈ 13.6 GiB ≈ 12.7만 token, batch=1 decode 하한 3.4 ms
-FP8 weight: weight 1.72 GB → KV pool +1.6 GiB ≈ +1.5만 token, batch=1 decode 하한 ≈ 1.7 ms
-FP8 KV    : KV 56 KiB/token → 같은 pool에 ≈ 25만 token, context 2K × batch 32의 KV 읽기 7.5 → 3.8 GB
+BF16      : weight 3.44 GB, KV pool ≈ 13.6 GiB ≈ 12.7만 token
+            weight-only roofline = 3.44 GB / 1008 GB/s = 3.413 ms
+FP8 weight: (3.44 − 0.6223) / 2 + 0.6223 = 2.0312 GB
+            weight-only roofline = 2.0312 / 1008 × 1000 = 2.015 ms
+            BF16 대비 weight-only 하한 비율 ≈ 1.694배 (2배가 아님)
+            확보되는 메모리 ≈ 1.409 GB → BF16 KV 기준 약 +1.23만 token
+FP8 KV    : KV 56 KiB/token → 같은 pool에 ≈ 25.5만 token
+            context 2K × batch 32의 KV 읽기 7.5 → 3.8 GB
 ```
 
-→ FP8 weight는 **작은 batch**에서 효과가 크고, batch가 커져 KV 읽기가 지배하면 효과가 줄어듭니다 (과제 주제).
-→ FP8 KV는 **동시성·긴 context**에서 효과가 큽니다.
+이 roofline은 weight 읽기만 나눈 **하한**입니다. KV 읽기·sampling·launch·CPU 시간까지 포함한 step 시간 예측이 아니며, native FP8 compute가 없는 GPU에서는 이 하한에도 접근하지 못할 수 있습니다. `onebatch_to_csv.py --weight-gb-by-run fp8w=2.031164928 --kv-bytes-by-run fp8kv=57344`처럼 run별 bytes를 명시하세요. FP8 weight+FP8 KV를 함께 쓴 run에는 두 override를 모두 적용합니다.
+
+→ FP8 weight는 **작은 batch**에서 효과가 크고, batch가 커져 KV 읽기가 지배하면 효과가 줄어든다고 예측할 수 있습니다 (실제 크기는 측정).
+→ FP8 KV는 **동시성·긴 context**에서 용량 이점이 크지만, 짧은 context의 ITL은 느려질 수도 있습니다.
 
 8B 모델을 4090에 올리는 문제(Session 1 과제 Part A-2)의 답: 8B × 1 byte = 8 GB → KV pool이 생깁니다.
 
@@ -387,8 +396,8 @@ NGRAM(📖): 체인 하나가 아니라 **후보 트리**(여러 갈래)를 한 
 
 ### 6.4 성질
 
-- greedy(temperature 0)에서 speculative decoding은 **출력을 바꾸지 않습니다** — target 모델이 고를 token만 받아들이기 때문.
-- sampling에서는 **rejection sampling**으로 target 분포를 정확히 보존합니다 (Leviathan et al. 2023).
+- 알고리즘상 greedy(temperature 0)에서는 target 모델이 고를 token만 받아들이고, sampling에서는 **rejection sampling**으로 target 분포를 보존합니다 (Leviathan et al. 2023).
+- 다만 실제 GPU 실행에서는 verify shape·batch composition·커널 reduction 순서가 달라 수치 오차로 greedy text가 갈라질 수 있습니다. 따라서 "항상 byte-identical하다"고 가정하지 말고 OFF/ON의 출력 hash와 mismatch 수를 측정합니다. mismatch가 있다고 acceptance 알고리즘 자체의 오류로 단정해서도 안 됩니다.
 - verify 중에 KV는 추측 token 수만큼 쓰였다가 거절된 부분은 버려집니다 — KV 할당이 가변적이라 CUDA graph와 메모리 관리가 복잡해집니다 (그래서 문서 예시가 `--cuda-graph-max-bs-decode 8`처럼 작은 batch를 전제).
 
 ---
@@ -445,7 +454,7 @@ NGRAM(📖): 체인 하나가 아니라 **후보 트리**(여러 갈래)를 한 
 4. EXTEND는 compute-bound(FlashAttention), DECODE는 KV 읽기(flash-decoding, split-KV).
 5. decode step = CPU 준비 + launch overhead + weight 읽기 + KV 읽기 + sampling, ÷ step당 token 수.
 6. CUDA graph는 launch overhead를 줄입니다. 서버는 실제 batch를 녹화 목록에 맞춰 padding하고, 상한을 넘으면 eager로 실행합니다. `one_batch`는 측정할 가장 큰 batch에 맞춰 capture합니다.
-7. FP8 weight는 작은 batch, FP8 KV는 긴 context·높은 동시성에 효과적.
+7. FP8 weight는 작은 batch의 weight-only 하한을 줄입니다. FP8 KV는 긴 context·높은 동시성에서 용량 이점이 크지만, 속도와 정확도는 별도로 측정합니다.
 8. speculative: E = (1 − α^(k+1)) / (1 − α). 작은 batch·예측 가능한 출력에서 이득.
 
 ### 자기 점검 문제
@@ -464,7 +473,7 @@ NGRAM(📖): 체인 하나가 아니라 **후보 트리**(여러 갈래)를 한 
 1. positions = [0..29 | 200..204], seq_lens = [30, 205], extend_seq_lens = [30, 5] → last_index = [29, 34].
 2. 하한 3.4 ms 대비 약 38%. CUDA graph가 꺼져 있는지(로그 `cuda graph: False`), 첫 step·JIT 포함 여부, 다른 프로세스가 GPU를 쓰는지 확인.
 3. 4090 HTTP 서버의 기본 decode graph 상한은 48입니다. 시작 로그의 capture 목록과 실제 `#running-req`를 보면 상한을 넘긴 경우인지 확인할 수 있습니다.
-4. batch=1에서는 step bytes의 대부분이 weight → 절반이 되면 크게 빨라짐. batch=128에서는 KV 읽기(BF16 그대로)가 step bytes의 대부분이라 weight 절감 효과가 희석됨 (그리고 compute 비중 증가).
+4. batch=1에서는 step bytes의 대부분이 weight이므로 양자화된 linear weight의 읽기 감소가 크게 나타납니다. 다만 Qwen3의 tied embedding/LM head는 BF16으로 남으므로 전체 weight가 정확히 절반은 아닙니다. batch=128에서는 KV 읽기가 step bytes의 대부분이라 weight 절감 효과가 희석되고 compute 비중도 커집니다.
 5. (a) batch가 커서 verify step이 compute-bound → verify 비용이 일반 step의 여러 배 (b) CUDA graph max_bs가 작아(예: 8) 큰 batch에서 eager로 실행 (c) draft tree 구성·verify 커널 overhead.
 6. (1 − 0.8⁴)/(1 − 0.8) = (1 − 0.4096)/0.2 = 2.95
 7. 캐시된 prefix의 K는 원래 위치(0..199)로 RoPE가 적용돼 저장돼 있다. 새 token이 위치 0부터 시작하면 모델은 같은 위치에 token이 두 개 있는 것처럼 계산해 결과가 틀린다.
